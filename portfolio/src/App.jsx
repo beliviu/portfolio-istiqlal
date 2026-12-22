@@ -1,57 +1,57 @@
 import { useCallback, useEffect, useState } from "react";
-import Navbar from "./components/Navbar.jsx";
-import CommandPalette from "./components/CommandPalette.jsx";
-import CustomCursor from "./components/CustomCursor.jsx";
-import Footer from "./components/Footer.jsx";
-import { CONTACT_EMAIL } from "./config/site.js";
-import useCommandPalette from "./hooks/useCommandPalette.js";
-import useTheme from "./hooks/useTheme.js";
-import About from "./sections/About.jsx";
+import CellCursor from "./components/CellCursor.jsx";
+import FormulaBar from "./components/FormulaBar.jsx";
+import SheetTabs from "./components/SheetTabs.jsx";
+import { SHEETS, SITE } from "./data/site.js";
+import useTheme from "./lib/useTheme.js";
+import Career from "./sections/Career.jsx";
 import Contact from "./sections/Contact.jsx";
-import Experience from "./sections/Experience.jsx";
-import Hero from "./sections/Hero.jsx";
+import Journal from "./sections/Journal.jsx";
+import Profile from "./sections/Profile.jsx";
 import Projects from "./sections/Projects.jsx";
-import Skills from "./sections/Skills.jsx";
 
 export default function App() {
-  const { theme, toggleTheme } = useTheme();
-  const palette = useCommandPalette();
-  const [toast, setToast] = useState("");
+  const [theme, toggleTheme] = useTheme();
+  const [sheet, setSheet] = useState("profil");
+  const [hovered, setHovered] = useState(null);
 
   useEffect(() => {
-    if (!toast) return undefined;
-    const timeout = window.setTimeout(() => setToast(""), 2400);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
-
-  const copyEmail = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL);
-      setToast(`✓ Email disalin: ${CONTACT_EMAIL}`);
-    } catch {
-      setToast(CONTACT_EMAIL);
-    }
+    const observer = new IntersectionObserver((records) => {
+      for (const record of records) if (record.isIntersecting) setSheet(record.target.dataset.sheet);
+    }, { rootMargin: "-45% 0px -54% 0px" });
+    document.querySelectorAll("[data-sheet]").forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
   }, []);
+
+  const onCommand = useCallback((command) => {
+    if (command.type === "theme") { toggleTheme(); return; }
+    if (command.type === "cv") {
+      const link = document.createElement("a");
+      link.href = SITE.cv;
+      link.download = "";
+      link.click();
+      return;
+    }
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(command.target)?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+  }, [toggleTheme]);
+
+  const position = SHEETS.findIndex((item) => item.id === sheet);
+  const cell = hovered ?? { ref: `${"ABCDE"[position]}1`, fx: SHEETS[position].fx };
 
   return (
     <>
-      <CustomCursor />
-      <Navbar theme={theme} onToggleTheme={toggleTheme} onOpenPalette={palette.openPalette} />
-      <main>
-        <Hero />
-        <About />
-        <Skills />
+      <a className="skip" href="#isi">Langsung ke isi</a>
+      <FormulaBar cell={cell} theme={theme} onCommand={onCommand} onToggleTheme={toggleTheme} />
+      <main id="isi" tabIndex={-1}>
+        <Profile />
+        <Journal />
         <Projects />
-        <Experience />
-        <Contact onCopyEmail={copyEmail} />
+        <Career />
+        <Contact />
       </main>
-      <Footer />
-      <CommandPalette
-        palette={palette}
-        onCopyEmail={copyEmail}
-        onToggleTheme={toggleTheme}
-      />
-      <div className={`toast ${toast ? "show" : ""}`} role="status" aria-live="polite">{toast}</div>
+      <SheetTabs current={sheet} />
+      <CellCursor onCell={setHovered} />
     </>
   );
 }
