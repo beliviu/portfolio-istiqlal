@@ -106,7 +106,7 @@ h3.heading { font-size: clamp(2.1rem, 4.2vw, 3.5rem); }
 .stage { position: relative; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 .stage[data-status="siap"] canvas { opacity: 1; }
-.stage-fallback { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }
+.stage-fallback { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; }
 .stage[data-status="gagal"] .stage-fallback { opacity: 1; }
 .stage-fallback img { max-height: 90%; width: auto; border-radius: 14px; box-shadow: var(--drop); }
 
@@ -142,9 +142,9 @@ h3.heading { font-size: clamp(2.1rem, 4.2vw, 3.5rem); }
 .tabs a[aria-current] { background: var(--ink); color: var(--paper); }
 
 /* Kotak seleksi */
-.cursor { position: absolute; z-index: 30; top: 0; left: 0; pointer-events: none; border: 2px solid var(--focus); border-radius: 4px; opacity: 0; transition: transform .32s var(--ease), width .32s var(--ease), height .32s var(--ease), opacity .2s; }
+.cursor { position: absolute; z-index: 30; top: 0; left: 0; pointer-events: none; border: 2px solid var(--cursor, var(--focus)); border-radius: 4px; opacity: 0; transition: transform .32s var(--ease), width .32s var(--ease), height .32s var(--ease), opacity .2s; }
 .cursor.on { opacity: 1; }
-.cursor::after { content: ""; position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; background: var(--focus); box-shadow: 0 0 0 2px var(--paper); }
+.cursor::after { content: ""; position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; background: var(--cursor, var(--focus)); box-shadow: 0 0 0 2px var(--paper); }
 
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 36px); }

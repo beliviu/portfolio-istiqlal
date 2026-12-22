@@ -1,22 +1,95 @@
 import {
-  CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3,
+  CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, Shape, Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { addGround, addLights, canvasTexture, clamp, damp, disposeScene, FONT, PALETTE } from "./shared.js";
+import { icedDrink, tileWall, wood } from "./worlds.js";
+import { addLights, canvasTexture, clamp, damp, disposeScene, FONT, PALETTE } from "./shared.js";
 import { formatNumber } from "../lib/journal.js";
 
-/* Timbangan jurnal: tiap baris jurnal jatuh sebagai balok, tingginya sebanding dengan nilainya. */
+/*
+ * Meja kasir: timbangan jurnal di tengah, pesanan dan uangnya di depan.
+ * Tiap baris jurnal jatuh sebagai balok, tingginya sebanding dengan nilainya.
+ */
 const STACK_HEIGHT = 4.6;
 const ARM = 2.35;
 const SLAB = { width: 2.9, depth: 1.7 };
 const GROUND = -2.1;
+const PITCH = 0.24;
+const COIN = { height: 0.085, perStack: 12, value: 4000 };
+
+function bananaBread() {
+  const group = new Group();
+  const plate = new Mesh(new CylinderGeometry(0.72, 0.52, 0.09, 48), new MeshStandardMaterial({ color: "#fbf6ea", roughness: 0.3 }));
+  plate.position.y = 0.045;
+  const shape = new Shape();
+  shape.moveTo(-0.4, 0);
+  shape.lineTo(0.4, 0);
+  shape.bezierCurveTo(0.5, 0.35, 0.52, 0.5, 0.36, 0.6);
+  shape.bezierCurveTo(0.2, 0.74, -0.2, 0.74, -0.36, 0.6);
+  shape.bezierCurveTo(-0.52, 0.5, -0.5, 0.35, -0.4, 0);
+  const geometry = new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 });
+  const slices = [new MeshStandardMaterial({ color: "#e3b566", roughness: 0.9 }), new MeshStandardMaterial({ color: "#80451c", roughness: 0.75 })];
+  [[-0.2, -0.16], [0.12, -0.42]].forEach(([z, tilt]) => {
+    const slice = new Mesh(geometry, slices);
+    slice.position.set(0, 0.1, z);
+    slice.rotation.x = tilt;
+    slice.castShadow = true;
+    slice.receiveShadow = true;
+    group.add(slice);
+  });
+  plate.castShadow = true;
+  plate.receiveShadow = true;
+  group.add(plate);
+  return group;
+}
 
 export class ScaleView {
   constructor() {
+    this.anchor = ".scale-area";
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(27, 1, 1, 80);
     this.light = addLights(this.scene, { position: [-2.5, 15, 6], bounds: 8, mapSize: 1024 });
-    this.ground = addGround(this.scene, GROUND, 60);
+    // Dinding ubin kit-kat dan meja kayu terang.
+    const narrow = window.innerWidth < 860;
+    this.wall = tileWall({ width: narrow ? 24 : 62, bottom: GROUND, top: narrow ? 46 : 26, z: -5.6, size: 0.46, tall: 2.1, color: "#efc566", spread: 0.05, roughness: 0.34, tilt: 0.03 });
+    const grain = wood({ base: "#c98d4f", dark: "112 58 20", light: "255 224 170", seam: "92 46 16" });
+    grain.wrapS = RepeatWrapping;
+    grain.wrapT = RepeatWrapping;
+    grain.repeat.set(8, 6);
+    this.table = new Mesh(new PlaneGeometry(110, 82), new MeshStandardMaterial({ map: grain, roughness: 0.5 }));
+    this.table.rotation.x = -Math.PI / 2;
+    this.table.position.set(0, GROUND, 41 - 5.6);
+    this.table.receiveShadow = true;
+    this.scene.add(this.wall, this.table);
+
+    // Pesanan yang dipilih muncul di meja, uang tunainya bertumpuk di kanan.
+    const items = {
+      kopi: [icedDrink(), -3.75], matcha: [icedDrink(["#f1ead2", "#e9eccb", "#a9c26a", "#7ea23f", "#658a2e"]), -2.35], roti: [bananaBread(), 1.85],
+    };
+    this.goods = Object.entries(items).map(([id, [object, x]]) => {
+      object.position.set(x, GROUND, 2.35);
+      object.scale.setScalar(0.001);
+      this.scene.add(object);
+      return { id, object, amount: 0, size: 0, speed: 0 };
+    });
+    this.coins = new InstancedMesh(
+      new CylinderGeometry(0.34, 0.34, COIN.height * 0.92, 32),
+      new MeshStandardMaterial({ color: "#e0aa3e", roughness: 0.3, metalness: 0.75 }), COIN.perStack * 3,
+    );
+    const matrix = new Matrix4();
+    for (let i = 0; i < COIN.perStack * 3; i += 1) {
+      const stack = i % 3;
+      const wobble = Math.sin(i * 12.9) * 0.025;
+      matrix.makeTranslation(3.05 + stack * 0.74 + wobble, GROUND + (Math.floor(i / 3) + 0.5) * COIN.height, 2.2 + (stack === 1 ? 0.45 : 0) - wobble);
+      this.coins.setMatrixAt(i, matrix);
+    }
+    this.coins.castShadow = true;
+    this.coins.receiveShadow = true;
+    this.coins.count = 0;
+    this.coinLevel = 0;
+    this.coinTarget = 0;
+    this.scene.add(this.coins);
     this.material = {
       debit: new MeshStandardMaterial({ roughness: 0.45 }),
       kredit: new MeshStandardMaterial({ roughness: 0.45 }),
@@ -43,23 +116,39 @@ export class ScaleView {
     this.spin = 0;
     this.started = false;
     this.lines = [];
-    this.look = new Vector3(0, 1.55, 0);
+    this.look = new Vector3(0, 1.1, 0);
   }
 
   setTheme(theme) {
     const palette = PALETTE[theme];
-    this.light(palette);
-    this.ground.material.opacity = palette.shadow;
+    const night = theme === "gelap";
+    this.light({ sun: night ? 1.1 : 2.4, sky: night ? 0.42 : 1.05, env: night ? 0.16 : 0.34 });
+    this.wall.material.color.set(night ? "#7d6a58" : "#ffffff");
+    this.table.material.color.set(night ? "#a08672" : "#ffffff");
     for (const name of ["debit", "kredit", "metal", "dark"]) this.material[name].color.set(palette[name]);
     this.material.palsu.color.set(theme === "gelap" ? "#8d978f" : "#9aa49c");
   }
 
-  resize(width, height) {
-    const half = Math.tan((this.camera.fov * Math.PI) / 360) * 2;
-    this.distance = Math.max(10.6 / (half * (width / height)), 9.2 / half);
+  resize(width, height, anchor) {
+    const box = anchor ?? { x: 0, y: 0, width, height };
+    const scale = Math.min(box.width / 10.4, box.height / 9.6);
+    this.distance = height / scale / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.camera.position.set(0, 3, this.distance);
+    this.camera.near = Math.max(0.5, this.distance * 0.2);
+    this.camera.far = this.distance + 60;
+    this.camera.setViewOffset(width, height, width / 2 - (box.x + box.width / 2), height / 2 - (box.y + box.height / 2), width, height);
+    this.camera.position.set(0, this.look.y + Math.sin(PITCH) * this.distance, Math.cos(PITCH) * this.distance);
+    this.camera.lookAt(this.look);
+  }
+
+  setOrder(quantities, cash) {
+    for (const item of this.goods) {
+      const amount = quantities[item.id] ?? 0;
+      if (amount > item.amount) item.speed += 5;
+      item.amount = amount;
+    }
+    this.coinTarget = clamp(Math.ceil(cash / COIN.value), 0, COIN.perStack * 3);
+    this.wake?.();
   }
 
   setLines(lines) {
@@ -183,10 +272,25 @@ export class ScaleView {
       this.beam.rotation.z = clamp(this.beam.rotation.z + this.spin * step, -0.3, 0.3);
     }
 
-    const sway = pointer.active && !calm ? clamp(pointer.x, -1.4, 1.4) : 0;
-    const angle = 0.09 + sway * 0.22;
-    this.camera.position.x = damp(this.camera.position.x, Math.sin(angle) * this.distance, 3, step);
-    this.camera.position.z = damp(this.camera.position.z, Math.cos(angle) * this.distance, 3, step);
+    for (const item of this.goods) {
+      const goal = this.started && item.amount > 0 ? 1 : 0;
+      if (calm) item.size = goal; else {
+        item.speed += (goal - item.size) * 210 * step;
+        item.speed *= Math.exp(-13 * step);
+        item.size += item.speed * step;
+      }
+      item.object.scale.setScalar(Math.max(0.001, item.size) * 1.12);
+      item.object.visible = item.size > 0.02;
+    }
+    const coins = this.started ? this.coinTarget : 0;
+    this.coinLevel = calm ? coins : damp(this.coinLevel, coins, 5, step);
+    this.coins.count = Math.round(this.coinLevel);
+
+    const sway = pointer.active && !calm ? clamp(pointer.x, -1, 1) : 0;
+    const angle = sway * 0.07;
+    const reach = Math.cos(PITCH) * this.distance;
+    this.camera.position.x = damp(this.camera.position.x, Math.sin(angle) * reach, 3, step);
+    this.camera.position.z = damp(this.camera.position.z, Math.cos(angle) * reach, 3, step);
     this.camera.lookAt(this.look);
   }
 

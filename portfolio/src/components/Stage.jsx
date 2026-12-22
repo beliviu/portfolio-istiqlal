@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
  */
 export default function Stage({ kind, options, className = "", onView, children, ...rest }) {
   const canvasRef = useRef(null);
+  const watcher = useRef(null);
   const settings = useRef({ options, onView });
   settings.current = { options, onView };
   const [status, setStatus] = useState("memuat");
@@ -13,7 +14,14 @@ export default function Stage({ kind, options, className = "", onView, children,
   useEffect(() => {
     let cancelled = false;
     let mounted = null;
-    import("../scene/index.js")
+    // Adegan baru dibangun saat pengunjung mendekat, bukan semuanya di awal.
+    const near = new Promise((resolve) => {
+      watcher.current = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) { watcher.current.disconnect(); resolve(); }
+      }, { rootMargin: "150% 0px" });
+      watcher.current.observe(canvasRef.current);
+    });
+    near.then(() => (cancelled ? Promise.reject(new Error("batal")) : import("../scene/index.js")))
       .then(async ({ mount }) => {
         await document.fonts.load('700 64px "Archivo Variable"').catch(() => {});
         if (cancelled) return;
@@ -21,11 +29,13 @@ export default function Stage({ kind, options, className = "", onView, children,
         settings.current.onView?.(mounted.view);
       })
       .catch((error) => {
+        if (cancelled) return;
         console.warn("Adegan 3D tidak bisa dimuat:", error);
-        if (!cancelled) setStatus("gagal");
+        setStatus("gagal");
       });
     return () => {
       cancelled = true;
+      watcher.current?.disconnect();
       settings.current.onView?.(null);
       mounted?.unmount();
     };

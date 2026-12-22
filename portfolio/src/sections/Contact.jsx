@@ -1,15 +1,23 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Heading from "../components/Heading.jsx";
+import KeyEdge from "../components/KeyEdge.jsx";
 import Stage from "../components/Stage.jsx";
 import { SERVICES, SITE } from "../data/site.js";
 import { formatRupiah } from "../lib/journal.js";
 
 const FIELD = { variant: "closing" };
+const BLUE_FIELD = { variant: "contact" };
 
 export default function Contact() {
   const [chosen, setChosen] = useState(["web"]);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState("");
+  const viewRef = useRef(null);
+  // Setiap sentuhan di bagian ini mengirim riak ke hamparan tombol di belakangnya.
+  const ripple = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    viewRef.current?.tap(((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2);
+  };
   const services = SERVICES.filter((service) => chosen.includes(service.id));
   const total = services.reduce((sum, service) => sum + service.price, 0);
 
@@ -30,7 +38,9 @@ export default function Contact() {
 
   return (
     <>
-      <section id="kontak" data-sheet="kontak" className="contact">
+      <section id="kontak" data-sheet="kontak" className="contact" onPointerDown={ripple}>
+        <KeyEdge />
+        <Stage kind="field" options={BLUE_FIELD} className="contact-stage" onView={(view) => { viewRef.current = view; }} />
         <div className="wrap contact-grid">
           <div>
             <Heading lines={["Mulai dari", "satu rumus."]} />
@@ -61,6 +71,7 @@ export default function Contact() {
       </section>
 
       <footer className="closing" data-sheet="kontak">
+        <KeyEdge />
         <Stage kind="field" options={FIELD} className="closing-stage" />
         <div className="closing-copy">
           <p className="closing-title">Selisih: Rp0</p>

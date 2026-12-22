@@ -11,13 +11,14 @@ export const projects = [
     ],
     stack: ["React", "Vite", "Supabase", "PostgreSQL", "Midtrans"],
     repo: "https://github.com/beliviu/Cafe-platform",
+    world: "cafe",
     device: "laptop",
     side: 1,
     screens: [
       { label: "Dashboard", src: "/karya/cafe-dashboard.webp" },
       { label: "Keuangan", src: "/karya/cafe-keuangan.webp" },
       { label: "Jurnal", src: "/karya/cafe-jurnal.webp" },
-      { label: "Papan pesanan", src: "/karya/cafe-staff.webp" },
+      { label: "Pesanan", src: "/karya/cafe-staff.webp" },
     ],
   },
   {
@@ -32,6 +33,7 @@ export const projects = [
     ],
     stack: ["React Native", "Expo", "Supabase"],
     repo: "https://github.com/beliviu/Cafe-platform-app",
+    world: "table",
     device: "phone",
     side: -1,
     screens: [
@@ -53,6 +55,7 @@ export const projects = [
     ],
     stack: ["React", "Three.js", "Tiptap", "Supabase", "Gemini"],
     repo: "https://github.com/beliviu/Nexus_App",
+    world: "night",
     device: "laptop",
     side: 1,
     screens: [

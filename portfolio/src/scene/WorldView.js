@@ -3,7 +3,8 @@ import {
   TextureLoader,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { addGround, addLights, clamp, damp, disposeScene, PALETTE, roundedPlane, smooth } from "./shared.js";
+import { clamp, damp, disposeScene, roundedPlane, smooth } from "./shared.js";
+import { WORLDS } from "./worlds.js";
 
 const loader = new TextureLoader();
 
@@ -84,23 +85,26 @@ function buildPhone(material) {
   return { group, screen };
 }
 
-export class DeviceView {
-  constructor({ device, screens, side = 1 }) {
+export class WorldView {
+  constructor({ device, screens, side = 1, world }) {
+    this.anchor = ".device-area";
     this.device = device;
+    this.world = world;
     this.side = side;
     this.urls = screens;
     this.scene = new Scene();
-    this.camera = new PerspectiveCamera(24, 1, 1, 60);
-    this.light = addLights(this.scene, { position: [-1.6 * side, 9, 4.5], bounds: 4, mapSize: 1024 });
-    this.ground = addGround(this.scene, 0, 40);
+    this.camera = new PerspectiveCamera(24, 1, 1, 120);
+    this.live = WORLDS[world]({ scene: this.scene, side, compact: window.innerWidth < 760 });
     this.material = {
-      metal: new MeshStandardMaterial({ roughness: 0.34, metalness: 0.55 }),
+      metal: new MeshStandardMaterial({ color: "#e4e6e3", roughness: 0.34, metalness: 0.55 }),
       dark: new MeshStandardMaterial({ color: "#101412", roughness: 0.45 }),
       key: new MeshStandardMaterial({ color: "#2a312d", roughness: 0.6 }),
-      pad: new MeshStandardMaterial({ roughness: 0.4, metalness: 0.35 }),
+      pad: new MeshStandardMaterial({ color: "#cfd3cf", roughness: 0.4, metalness: 0.35 }),
+      stand: new MeshStandardMaterial({ color: "#c08a5c", roughness: 0.5 }),
     };
-    this.turn = { x: 0, y: 0, vx: 0, vy: 0, held: false };
+    this.turn = { x: 0, y: 0, held: false };
     this.open = 0;
+    this.lean = 0;
     this.root = new Group();
 
     if (device === "laptop") {
@@ -109,9 +113,19 @@ export class DeviceView {
       this.screens = this.laptop.screens;
     } else {
       this.phones = [buildPhone(this.material), buildPhone(this.material)];
-      this.phones[0].group.position.set(0.62 * side, 1.5, 0.35);
-      this.phones[1].group.position.set(-0.86 * side, 1.5, -0.55);
-      this.root.add(...this.phones.map((phone) => phone.group));
+      const spots = [[0.58 * side, 0.5, 0.03 * side], [-0.86 * side, -0.55, 0.3 * side]];
+      this.phones.forEach((phone, index) => {
+        const [x, z, yaw] = spots[index];
+        const holder = new Group();
+        const stand = new Mesh(new RoundedBoxGeometry(1.05, 0.16, 0.52, 3, 0.06), this.material.stand);
+        stand.position.y = 0.08;
+        stand.castShadow = true;
+        stand.receiveShadow = true;
+        holder.position.set(x, 0, z);
+        holder.rotation.y = yaw;
+        holder.add(stand, phone.group);
+        this.root.add(holder);
+      });
       this.screens = this.phones.map((phone) => phone.screen);
     }
     this.scene.add(this.root);
@@ -123,56 +137,54 @@ export class DeviceView {
     this.wake?.();
   }
 
-  setTheme(theme) {
-    const palette = PALETTE[theme];
-    this.light(palette);
-    this.ground.material.opacity = palette.shadow;
-    this.material.metal.color.set(palette.metal);
-    this.material.pad.color.set(palette.metal);
-  }
+  // Dunia proyek punya cahayanya sendiri, jadi tidak ikut sakelar lampu.
+  setTheme() {}
 
-  resize(width, height) {
+  resize(width, height, anchor) {
     const laptop = this.device === "laptop";
-    const half = Math.tan((this.camera.fov * Math.PI) / 360) * 2;
-    const distance = Math.max((laptop ? 4.5 : 3.9) / (half * (width / height)), (laptop ? 3.5 : 3.7) / half);
+    const box = anchor ?? { x: 0, y: 0, width, height };
+    const scale = Math.min(box.width / 5.4, box.height / (laptop ? 3.3 : 3.75));
+    const distance = height / scale / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    const pitch = { cafe: 0.25, table: 0.17, night: 0.1 }[this.world];
+    const middle = laptop ? 1 : 1.5;
     this.camera.aspect = width / height;
-    this.camera.position.set(0, laptop ? distance * 0.3 + 0.9 : distance * 0.13 + 1.45, distance * 0.96);
-    this.camera.lookAt(0, laptop ? 0.98 : 1.42, 0);
-    this.camera.updateProjectionMatrix();
+    this.camera.near = Math.max(0.5, distance - 14);
+    this.camera.far = distance + 60;
+    this.camera.setViewOffset(width, height, width / 2 - (box.x + box.width / 2), height / 2 - (box.y + box.height / 2), width, height);
+    this.camera.position.set(0, middle + Math.sin(pitch) * distance, Math.cos(pitch) * distance);
+    this.camera.lookAt(0, middle, 0);
+    // Kabut mengikuti jarak kamera, supaya kedalamannya sama di semua ukuran layar.
+    const { fog } = this.scene;
+    if (fog) { fog.near = distance + 6; fog.far = distance + 34; }
   }
 
   hold() { this.turn.held = true; }
-  release() { this.turn.held = false; }
-  drag(dx, dy) {
+  release() { this.turn.held = false; this.wake(); }
+  drag(dx) {
     this.turn.y = clamp(this.turn.y + dx * 0.008, -2.6, 2.6);
-    this.turn.x = clamp(this.turn.x + dy * 0.003, -0.25, 0.35);
     this.wake();
   }
 
   update({ step, time, calm, pointer, travel }) {
-    this.open = calm ? 1 : damp(this.open, smooth((travel - 0.2) / 0.26), 6, step);
+    this.live({ time, calm });
+    this.open = calm ? 1 : damp(this.open, smooth((travel - 0.24) / 0.22), 6, step);
     const { turn } = this;
-    if (!turn.held) {
-      turn.y = calm ? 0 : damp(turn.y, 0, 2.2, step);
-      turn.x = calm ? 0 : damp(turn.x, 0, 2.2, step);
-    }
-    const lean = pointer.active && !calm && !turn.held ? clamp(pointer.x, -1.5, 1.5) * 0.1 : 0;
-    const scroll = calm ? 0 : (0.5 - travel) * 0.55;
-    this.lean = damp(this.lean ?? 0, lean, 4, step);
-    this.root.rotation.y = -0.36 * this.side + this.side * scroll + this.lean + turn.y;
-    this.root.rotation.x = turn.x;
+    if (!turn.held) turn.y = calm ? 0 : damp(turn.y, 0, 2.2, step);
+    const lean = pointer.active && !calm && !turn.held ? clamp(pointer.x, -1.5, 1.5) * 0.12 : 0;
+    this.lean = damp(this.lean, lean, 4, step);
+    const scroll = calm ? 0 : (0.5 - travel) * 0.5;
+    this.root.rotation.y = this.side * (scroll - (this.laptop ? 0.34 : 0.1)) + this.lean + turn.y;
 
     if (this.laptop) {
       this.laptop.lid.rotation.x = Math.PI / 2 - this.open * (Math.PI / 2 + 0.3);
     } else {
       this.phones.forEach((phone, index) => {
-        const float = calm ? 0 : Math.sin(time * 0.9 + index * 1.7) * 0.03;
-        const rise = (1 - this.open) * (index ? 1.5 : 0.9);
-        phone.group.position.y = 1.62 + float - rise * 0.6;
-        phone.group.rotation.set(-0.06, this.side * (index ? 0.34 : 0.04) * this.open, this.side * (index ? 0.05 : -0.045) * this.open);
+        const landed = smooth(this.open * 1.4 - index * 0.35);
+        phone.group.position.set(0, 1.55 + (1 - landed) * 2.6, (1 - landed) * 0.3);
+        phone.group.rotation.set(-0.13, (1 - landed) * -2.2 * this.side, 0);
       });
     }
-    this.screens.forEach((screen, index) => screen.update(step, smooth(this.open * 1.6 - 0.6) * (index ? 0.82 : 1)));
+    this.screens.forEach((screen, index) => screen.update(step, smooth(this.open * 1.6 - 0.6) * (index ? 0.88 : 1)));
   }
 
   dispose() {

@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import Heading from "../components/Heading.jsx";
+import KeyEdge from "../components/KeyEdge.jsx";
+import Lanyard from "../components/Lanyard.jsx";
 import Stage from "../components/Stage.jsx";
 import { SITE } from "../data/site.js";
 
@@ -34,38 +36,6 @@ function ColumnHandle({ width, onChange }) {
   );
 }
 
-function PassPhoto() {
-  const [flipped, setFlipped] = useState(false);
-  const cardRef = useRef(null);
-  const tilt = (event) => {
-    if (event.pointerType === "touch") return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    cardRef.current.style.setProperty("--rx", `${(0.5 - (event.clientY - rect.top) / rect.height) * 16}deg`);
-    cardRef.current.style.setProperty("--ry", `${((event.clientX - rect.left) / rect.width - 0.5) * 20}deg`);
-  };
-  const rest = () => {
-    cardRef.current.style.setProperty("--rx", "0deg");
-    cardRef.current.style.setProperty("--ry", "0deg");
-  };
-  return (
-    <button
-      type="button"
-      className="photo"
-      onClick={() => setFlipped((value) => !value)}
-      onPointerMove={tilt}
-      onPointerLeave={rest}
-      aria-label={`Pas foto Fajar, latar ${flipped ? "biru" : "merah"}. Klik untuk ganti latar`}
-      data-cell="B8"
-      data-fx={`=PASFOTO("${flipped ? "biru" : "merah"}")`}
-    >
-      <span className={`photo-card ${flipped ? "flipped" : ""}`} ref={cardRef}>
-        <span className="photo-face red"><img src="/images/fajar.webp" alt="" width="760" height="1034" loading="lazy" /></span>
-        <span className="photo-face blue"><img src="/images/fajar.webp" alt="" width="760" height="1034" loading="lazy" /></span>
-      </span>
-    </button>
-  );
-}
-
 export default function Profile() {
   const [width, setWidth] = useState(106);
   const viewRef = useRef(null);
@@ -95,13 +65,17 @@ export default function Profile() {
         </div>
       </div>
 
-      <div className="about wrap">
-        <PassPhoto />
-        <div className="about-copy">
-          <Heading lines={["Programmer yang", "membaca neraca."]} />
-          <p>Saya belajar Rekayasa Perangkat Lunak di SMKN 1 Cibinong, magang di PT Indomedia Global, lalu masuk S1 Akuntansi di Universitas Tazkia.</p>
-          <p>Jadi waktu membuat aplikasi, saya memikirkan layarnya sekaligus jurnal di belakangnya: uang masuk ke akun mana, pajaknya ke mana, dan apakah kedua sisinya sama.</p>
-          <p className="status">Terbuka untuk freelance dan kerja paruh waktu</p>
+      <div className="about">
+        <KeyEdge />
+        <div className="about-grid wrap">
+          <Lanyard />
+          <div className="folio">
+            <Heading lines={["Programmer yang", "membaca neraca."]} />
+            <p>Saya belajar Rekayasa Perangkat Lunak di SMKN 1 Cibinong, magang di PT Indomedia Global, lalu masuk S1 Akuntansi di Universitas Tazkia.</p>
+            <p>Jadi waktu membuat aplikasi, saya memikirkan layarnya sekaligus jurnal di belakangnya: uang masuk ke akun mana, pajaknya ke mana, dan apakah kedua sisinya sama.</p>
+            <p className="status">Terbuka untuk freelance dan kerja paruh waktu</p>
+            <span className="stamp" aria-hidden="true">Seimbang</span>
+          </div>
         </div>
       </div>
     </section>

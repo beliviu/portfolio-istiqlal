@@ -9,6 +9,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
  */
 const MAX_RATIO = 1.75;
 const MIN_RATIO = 0.75;
+const MAX_PIXELS = 3.6e6;
 const SETTLE_FRAMES = 90;
 
 export class Engine {
@@ -74,6 +75,8 @@ export class Engine {
     this.measure(entry);
     this.intersections.observe(canvas);
     this.resizes.observe(canvas);
+    // Shader disiapkan lebih dulu supaya scroll tidak tersendat saat adegan pertama kali muncul.
+    this.renderer.compileAsync(view.scene, view.camera).catch(() => {});
     return () => {
       this.entries.delete(entry);
       this.intersections.unobserve(canvas);
@@ -86,7 +89,16 @@ export class Engine {
   measure(entry) {
     entry.width = entry.canvas.clientWidth;
     entry.height = entry.canvas.clientHeight;
-    if (entry.width && entry.height) entry.view.resize(entry.width, entry.height);
+    if (entry.width && entry.height) entry.view.resize(entry.width, entry.height, this.anchor(entry));
+  }
+
+  // Kotak kosong di layout tempat objek utama harus berdiri, dalam piksel canvas.
+  anchor({ canvas, view }) {
+    const target = view.anchor && canvas.closest("article, section, .hero")?.querySelector(view.anchor);
+    if (!target) return null;
+    const box = target.getBoundingClientRect();
+    const frame = canvas.getBoundingClientRect();
+    return { x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height };
   }
 
   setTheme(theme) {
@@ -134,8 +146,9 @@ export class Engine {
 
   draw(entry, step, time, calm) {
     const { canvas, context, view } = entry;
-    const width = Math.round(entry.width * this.ratio);
-    const height = Math.round(entry.height * this.ratio);
+    const ratio = Math.min(this.ratio, Math.sqrt(MAX_PIXELS / (entry.width * entry.height)));
+    const width = Math.round(entry.width * ratio);
+    const height = Math.round(entry.height * ratio);
     if (width > this.size.width || height > this.size.height) {
       this.size = { width: Math.max(width, this.size.width), height: Math.max(height, this.size.height) };
       this.renderer.setSize(this.size.width, this.size.height, false);

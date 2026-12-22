@@ -16,6 +16,8 @@ export default function CellCursor({ onCell }) {
       const rect = target.getBoundingClientRect();
       const fixed = Boolean(target.closest(".bar, .tabs"));
       box.style.position = fixed ? "fixed" : "absolute";
+      // Warna kotak mengikuti bagian yang sedang disorot, supaya terlihat di latar apa pun.
+      box.style.setProperty("--cursor", getComputedStyle(target).getPropertyValue("--focus"));
       const x = rect.left + (fixed ? 0 : window.scrollX) - 6;
       const y = rect.top + (fixed ? 0 : window.scrollY) - 6;
       if (!placed) box.style.transition = "none";
@@ -35,12 +37,19 @@ export default function CellCursor({ onCell }) {
       callback.current(next ? { ref: next.dataset.cell, fx: next.dataset.fx } : null);
     };
 
+    // Rumus bisa berubah karena kliknya sendiri, misalnya saat kartu dibalik.
+    const refresh = () => setTimeout(() => {
+      if (target?.isConnected) callback.current({ ref: target.dataset.cell, fx: target.dataset.fx });
+    }, 0);
+
     document.addEventListener("pointerover", choose);
+    document.addEventListener("click", refresh);
     document.addEventListener("focusin", choose);
     window.addEventListener("resize", place);
     return () => {
       document.removeEventListener("pointerover", choose);
       document.removeEventListener("focusin", choose);
+      document.removeEventListener("click", refresh);
       window.removeEventListener("resize", place);
     };
   }, []);
