@@ -11,7 +11,7 @@ export default function Nav({ current, onStep, first, last }) {
   const close = () => dialogRef.current.close();
   return (
     <>
-    <header className="nav" data-home={current === "profil" || undefined}>
+    <header className="nav" data-home={current === "profil" || undefined} data-polos={["profil", "kontak"].includes(current) || undefined}>
       <a className="nav-name" href="#profil">Fajar</a>
       <nav aria-label="Bagian halaman"><ul>{links()}</ul></nav>
       <button type="button" className="nav-open" onClick={() => dialogRef.current.showModal()}>Menu</button>

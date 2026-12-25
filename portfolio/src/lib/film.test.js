@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DURATION, durationOf, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "../film/motion.js";
+import { DURATION, durationOf, fallAt, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "../film/motion.js";
 
 const SIZES = [[390, 844], [360, 640], [820, 1180], [1280, 720], [1920, 1080], [2560, 1080]];
 
@@ -77,4 +77,17 @@ test("satu klik roda tetikus belum memindahkan, dua klik memindahkan", () => {
   const slow = new WheelGate();
   assert.equal(slow.feed(100, 0), 0);
   assert.equal(slow.feed(100, 900), 0);
+});
+
+test("lewat lubang hitam: halaman berganti tepat saat layar gelap, dan selesai dalam keadaan bersih", () => {
+  let last = 1;
+  for (let i = 0; i <= 400; i += 1) {
+    const t = i / 400;
+    const now = fallAt(t, { from: 1, to: 6 });
+    assert.equal(now.pos, t < 0.5 ? 1 : 6);
+    if (t < 0.5) { assert.ok(now.text.fade <= last + 1e-9); last = now.text.fade; }
+    if (t > 0.36 && t < 0.64) assert.ok(now.text.fade < 0.001, "tulisan tidak boleh kelihatan saat gelap");
+  }
+  assert.deepEqual(fallAt(1, { from: 1, to: 6 }), { pos: 6, pull: 0, fall: 0 });
+  assert.ok(fallAt(0, { from: 1, to: 6 }).fall > 0);
 });

@@ -1,20 +1,14 @@
-/* Pembuka: fajar dilihat dari orbit */
-.hero { --paper: #0d0620; color: var(--cream); --focus: var(--cream); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.hero-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s; }
+/* Pembuka: matahari terbit di atas Pulau Jawa, dilihat dari orbit */
+.hero { --paper: #04060c; --text: #f4f1ea; color: var(--text); --focus: var(--text); }
+.hero-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1s; }
 .hero[data-siap] .hero-poster img { opacity: 0; }
-.hero-copy { position: absolute; left: var(--side); top: 5svh; max-width: 60%; pointer-events: none; }
-.hero-copy .actions { pointer-events: auto; }
-.hero h1 { margin-left: -.035em; font-size: min(17.5vw, 38svh); line-height: .86; }
-.hero-word { display: block; }
-.hero-j { position: relative; }
-/* Titik huruf j adalah mataharinya: terbit bersamaan dengan yang di belakang. */
-.hero-j i { position: absolute; left: .2em; top: .268em; width: .24em; height: .24em; border-radius: 50%; background: var(--sun); transform: translateY(1.2em) scale(.4); opacity: 0; transition: transform 1.6s var(--ease), opacity .7s; }
-.hero[data-terbit] .hero-j i, [data-gl="gagal"] .hero-j i { transform: none; opacity: 1; }
-.hero-text { max-width: 22em; margin: clamp(10px, 2svh, 22px) 0 clamp(16px, 2.6svh, 26px); font-size: clamp(1.0625rem, 1.5vw, 1.375rem); font-weight: 560; line-height: 1.4; }
-.hero-spot { position: absolute; left: -99px; width: 72px; height: 72px; margin: -24px -36px; border-radius: 50%; --focus: var(--cream); }
-.hero-spot span { position: absolute; bottom: calc(100% + 4px); right: 14px; padding: 9px 15px; border-radius: 16px 16px 3px 16px; background: var(--cream); color: var(--indigo); font-size: .9375rem; font-weight: 620; white-space: nowrap; opacity: 0; transform: translateY(8px) scale(.9); transform-origin: 100% 100%; transition: opacity .25s, transform .4s var(--ease); }
-.hero-spot:is(:hover, :focus-visible) span { opacity: 1; transform: none; }
-.hero-hint { position: absolute; left: var(--side); bottom: max(26px, env(safe-area-inset-bottom)); padding: 6px 15px 7px; border-radius: 99px; background: rgb(21 10 36 / 74%); font-size: .9375rem; font-weight: 560; pointer-events: none; }
+.hero h1 { position: absolute; left: var(--side); top: max(22px, env(safe-area-inset-top)); font: 400 3.5rem/1 var(--thin); }
+.hero-copy { position: absolute; left: var(--side); bottom: max(34px, env(safe-area-inset-bottom)); max-width: 21em; }
+.hero-copy p { font-size: 1.125rem; line-height: 1.5; }
+.hero-copy .hero-links { display: flex; gap: 26px; margin-top: 12px; }
+.hero-links a { padding: 10px 0; font-size: 1rem; text-decoration-thickness: 1px; text-decoration-color: rgb(244 241 234 / 45%); text-underline-offset: .4em; transition: text-decoration-color .3s; }
+.hero-links a:hover { text-decoration-color: currentColor; }
+.hero-hint { position: absolute; right: var(--side); bottom: max(44px, env(safe-area-inset-bottom)); font-size: .9375rem; opacity: .8; pointer-events: none; }
 
 /* Kenalan: kartu melayang di jendela stasiun */
 .meet { --paper: #f0dfcd; color: var(--indigo); --focus: var(--indigo); display: grid; align-items: center; }
@@ -77,34 +71,33 @@
 .rasi-area { height: 100%; min-height: 200px; }
 
 /* Kontak: sisi malam, antena menyala */
-.contact { --paper: #07041a; display: grid; align-content: space-between; gap: 14px; padding: 84px var(--side) 14px; color: var(--cream); --focus: var(--sun); }
-.contact-copy { position: relative; width: min(100%, 34rem); margin-block: auto; }
-.contact-copy > p { margin-top: 12px; font-size: 1.125rem; font-weight: 500; }
+.contact { --paper: #04060c; display: grid; grid-template-rows: 1fr auto; gap: 14px; padding: 84px var(--side) 14px; color: #f4f1ea; --focus: #f4f1ea; }
+.contact-copy { position: relative; width: min(100%, 34rem); align-self: center; }
+.contact h2 { font: 400 clamp(2.4rem, 3.6vw, 3.25rem)/1.05 var(--thin); }
+.contact-copy > p { margin-top: 12px; font-size: 1.0625rem; font-weight: 400; opacity: .85; }
 .contact fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.contact legend { padding: 0 0 8px; font-weight: 640; }
+.contact legend { padding: 0 0 8px; font-size: .9375rem; font-weight: 440; opacity: .85; }
 .need { position: relative; cursor: pointer; }
 .need input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.need span { display: block; padding: 9px 18px 10px; border-radius: 18px; background: rgb(74 58 140 / 78%); font-weight: 620; line-height: 1.3; transition: background-color .2s, color .2s, transform .35s var(--ease); }
-.need small { display: block; font-size: .875rem; font-weight: 440; }
-.need:hover span { background: rgb(98 78 172 / 88%); }
-.need input:checked + span { background: var(--sun); color: var(--indigo); transform: rotate(-1.5deg); }
+.need span { display: block; padding: 10px 18px 11px; border: 1px solid rgb(244 241 234 / 30%); border-radius: 12px; background: rgb(6 9 18 / 55%); font-size: 1rem; font-weight: 440; line-height: 1.35; transition: background-color .3s, color .3s, border-color .3s; }
+.need small { display: block; font-size: .875rem; font-weight: 400; opacity: .8; }
+.need:hover span { border-color: rgb(244 241 234 / 75%); }
+.need input:checked + span { background: #f4f1ea; border-color: #f4f1ea; color: #0a0d16; }
 .need input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
-.note { display: block; margin: 16px 0 14px; font-weight: 640; }
-.note textarea { display: block; width: 100%; margin-top: 8px; padding: 13px 16px; border: 0; border-radius: 18px; background: var(--cream); color: var(--indigo); font-size: 1rem; font-weight: 400; resize: none; touch-action: pan-y; }
-.note textarea::placeholder { color: #6a5a86; opacity: 1; }
-.contact .contact-mail { font-size: 1rem; font-weight: 560; overflow-wrap: anywhere; user-select: all; }
+.note { display: block; margin: 18px 0 18px; font-size: .9375rem; font-weight: 440; }
+.note textarea { display: block; width: 100%; margin-top: 8px; padding: 13px 16px; border: 1px solid rgb(244 241 234 / 30%); border-radius: 12px; background: rgb(6 9 18 / 55%); color: inherit; font-size: 1rem; font-weight: 400; resize: none; touch-action: pan-y; }
+.note textarea::placeholder { color: #b4b6bf; opacity: 1; }
+.contact .button { min-height: 48px; padding: 0 22px; background: #f4f1ea; color: #0a0d16; font-size: 1rem; font-weight: 500; }
+.contact .button-quiet { background: rgb(6 9 18 / 55%); color: inherit; box-shadow: inset 0 0 0 1px rgb(244 241 234 / 40%); }
+.contact .contact-mail { font-size: 1rem; font-weight: 400; overflow-wrap: anywhere; user-select: all; }
 .contact footer { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 28px; }
 .contact footer ul { display: flex; gap: 22px; }
-.contact footer a { display: flex; align-items: center; min-height: 44px; font-weight: 620; }
+.contact footer a { display: flex; align-items: center; min-height: 44px; font-size: .9375rem; font-weight: 420; }
 .contact small { font-size: .875rem; }
-/* Kaki halaman menumpang di atas batu asteroid dan lampu kota. */
-.contact footer > * { padding: 0 16px; border-radius: 99px; background: rgb(7 4 26 / 72%); }
-.contact footer small { padding-block: 8px; }
 
 @media (max-width: 820px), (max-aspect-ratio: 9/10) {
-  .hero-copy { max-width: none; right: var(--side); top: 84px; }
-  .hero h1 { font-size: min(31vw, 24svh); }
-  .hero-hint { left: 50%; translate: -50%; white-space: nowrap; }
+  .hero h1 { font-size: 2.75rem; }
+  .hero-hint { display: none; }
 
   .meet { align-items: end; }
   .lanyard-area { left: 0; width: 100%; height: 53%; }
@@ -137,7 +130,7 @@
   .rasi-area { order: -1; margin-inline: calc(var(--side) * -.6); min-height: 150px; }
 
   .contact { padding-top: max(78px, min(40svh, 100svh - 505px)); padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 10px; }
-  .contact-copy { width: auto; margin-block: 0; }
+  .contact-copy { width: auto; align-self: start; }
   .contact-copy > p { margin-top: 6px; font-size: 1rem; }
   .contact h2 { font-size: clamp(2.2rem, 10.6vw, 4rem); }
   .contact fieldset { display: grid; gap: 6px; margin-top: 12px; }

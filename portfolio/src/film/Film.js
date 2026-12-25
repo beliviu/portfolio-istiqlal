@@ -1,4 +1,4 @@
-import { clamp, durationOf, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "./motion.js";
+import { clamp, durationOf, FALL, fallAt, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "./motion.js";
 
 const SPRING = 420;
 const HOLD = 180; // jeda "berhenti dulu" setelah halaman terkunci
@@ -15,6 +15,7 @@ export class Film {
     this.index = 0;
     this.pos = 0;
     this.pull = 0;
+    this.fall = 0;
     this.motion = null;
     this.touch = null;
     this.gate = new WheelGate();
@@ -60,12 +61,15 @@ export class Film {
 
   place() {
     const { width, gap, depth } = this.frame;
-    this.lens.style.transform = this.pull ? `scale(${1 - depth * this.pull})` : "";
+    const { size, turn, fade } = (this.fall && this.text) || {};
+    this.lens.style.transform = this.fall ? `scale(${size}) rotate(${turn}deg)` : this.pull ? `scale(${1 - depth * this.pull})` : "";
+    this.lens.style.opacity = this.fall ? fade : "";
     this.track.style.transform = `translate3d(${-this.pos * (width + gap)}px,0,0)`;
+    this.lens.toggleAttribute("data-jatuh", Boolean(this.fall));
     this.pages.forEach((page, index) => {
       const box = rectOf(index, this.pos, this.pull, this.frame);
       // Tetangga dekat tetap siap tampil, supaya tulisannya sudah dilukis sebelum bergeser masuk.
-      const visible = Math.abs(index - this.index) < 2 || (box.x < width - 0.5 && box.x + box.width > 0.5);
+      const visible = this.fall ? index === this.pos : Math.abs(index - this.index) < 2 || (box.x < width - 0.5 && box.x + box.width > 0.5);
       if (this.shown.get(page) !== visible) { this.shown.set(page, visible); page.style.visibility = visible ? "visible" : "hidden"; }
     });
   }
@@ -76,10 +80,13 @@ export class Film {
     this.onIndex?.(index);
   }
 
-  go(target, { instant = false } = {}) {
+  travelling() { return Boolean(this.motion && this.motion.at !== springAt); }
+
+  go(target, { instant = false, hole = false } = {}) {
     const to = clamp(target, 0, this.pages.length - 1);
     if (to === this.index && !this.motion && !this.pull) return false;
     this.pages[to].scrollTop = 0;
+    this.fall = 0;
     this.setIndex(to);
     this.place(); // halaman tujuan harus sudah terlihat supaya bisa menerima fokus
     this.touch = null;
@@ -87,8 +94,13 @@ export class Film {
       this.motion = null;
       this.pos = to;
       this.pull = 0;
+      this.fall = 0;
       this.place();
+    } else if (hole && this.painter?.hole?.ready) {
+      this.motion = { at: fallAt, from: Math.round(this.pos), to, start: 0, duration: FALL };
+      this.gate.lock(performance.now() + FALL + HOLD);
     } else {
+      this.fall = 0;
       const steps = Math.max(1, Math.abs(to - this.pos));
       this.motion = { at: moveAt, from: this.pos, to, pull: this.pull, start: 0, duration: durationOf(Math.round(steps)) };
       this.gate.lock(performance.now() + this.motion.duration + HOLD);
@@ -132,7 +144,7 @@ export class Film {
     if (!sideways && !this.motion && this.canScroll(Math.sign(delta))) { this.gate.lock(now + HOLD); return; }
     event.preventDefault();
     const direction = this.gate.feed(delta, now);
-    if (this.motion?.at === moveAt || this.gate.locked) return;
+    if (this.travelling() || this.gate.locked) return;
     clearTimeout(this.idle);
     if (direction && this.step(direction)) return;
     if (this.calm.matches) return;
@@ -152,13 +164,13 @@ export class Film {
     if (!direction) return;
     const upright = !event.key.startsWith("ArrowL") && !event.key.startsWith("ArrowR");
     event.preventDefault();
-    if (this.motion?.at === moveAt) return;
+    if (this.travelling()) return;
     if (upright && this.canScroll(direction)) { this.pages[this.index].scrollBy({ top: direction * this.frame.height * (event.key.startsWith("Arrow") ? 0.2 : 0.8), behavior: "smooth" }); return; }
     if (!event.repeat) this.step(direction);
   }
 
   onTouchStart(event) {
-    if (event.touches.length > 1 || this.busy() || this.owned || this.motion?.at === moveAt || event.target.closest("[data-gulir]")) { this.touch = null; return; }
+    if (event.touches.length > 1 || this.busy() || this.owned || this.travelling() || event.target.closest("[data-gulir]")) { this.touch = null; return; }
     const { clientX: x, clientY: y } = event.touches[0];
     this.motion = null;
     this.touch = { x, y, axis: null, track: [[event.timeStamp, 0]], distance: 0 };
@@ -214,7 +226,12 @@ export class Film {
       motion.start ||= now - Math.min(elapsed, 20);
       const t = clamp((now - motion.start) / motion.duration);
       Object.assign(this, motion.at(t, motion));
-      if (t >= 1) { this.motion = null; this.painter?.settled(); }
+      if (t >= 1) {
+        this.motion = null;
+        this.painter?.settled();
+        // Selama jatuh halaman tujuan disembunyikan, jadi fokusnya dikembalikan setelah tiba.
+        if (motion.at === fallAt && document.activeElement === document.body) { this.place(); this.pages[this.index].focus({ preventScroll: true }); }
+      }
     }
     if (motion || this.pull || this.touch) this.place();
     const drawing = this.painter?.draw(this, now, elapsed);

@@ -1,6 +1,7 @@
 import { NeutralToneMapping, PMREMGenerator, SRGBColorSpace, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { VIEWS } from "../scene/index.js";
+import { Hole } from "./Hole.js";
 import { rectOf } from "./motion.js";
 import { scenes } from "./registry.js";
 
@@ -25,6 +26,7 @@ export class Engine {
     this.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
+    this.hole = new Hole(this.renderer);
     this.views = new Map();
     this.quality = 1;
     this.fixed = new URLSearchParams(window.location.search).has("kualitas");
@@ -84,6 +86,8 @@ export class Engine {
       this.views.set(page, entry);
       this.fit(page, entry);
       page.addEventListener("scroll", () => this.fit(page, entry), { passive: true });
+      await view.ready?.catch((error) => console.warn("Gambar latar tidak bisa dimuat:", error));
+      if (this.gone) return;
       await this.renderer.compileAsync(view.scene, view.camera).catch(() => {});
       if (this.gone) return;
       // Gambar sekali di luar layar supaya tekstur dan geometrinya sudah ada di GPU sebelum halaman ini didatangi.
@@ -99,6 +103,13 @@ export class Engine {
       film.wake();
       await new Promise((done) => { (window.requestIdleCallback ?? setTimeout)(done, { timeout: 400 }); });
     }
+    while (!this.gone && !this.hole.ready) {
+      if (!this.film.motion && !this.film.touch) { this.hole.prepare(); this.film.wake(); }
+      await new Promise((done) => { requestAnimationFrame(done); });
+    }
+    if (this.gone) return;
+    this.hole.warm();
+    this.film.wake();
     this.building = false;
   }
 
@@ -132,6 +143,11 @@ export class Engine {
       renderer.render(entry.view.scene, entry.view.camera);
       drawn += 1;
     });
+    if (film.fall) {
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, this.width, this.height);
+      this.hole.draw(film.fall, now / 1000);
+    }
     if (!moving && drawn) this.adapt(elapsed);
     return drawn > 0;
   }
@@ -153,6 +169,7 @@ export class Engine {
     this.gone = true;
     window.removeEventListener("pointermove", this.onPointer);
     document.documentElement.removeEventListener("pointerleave", this.onLeave);
+    this.hole.dispose();
     for (const { view } of this.views.values()) view.dispose();
     this.renderer.dispose();
   }

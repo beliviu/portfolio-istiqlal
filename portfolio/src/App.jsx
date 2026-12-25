@@ -24,7 +24,8 @@ export default function App() {
     const onClick = (event) => {
       const link = event.target.closest?.('a[href^="#"]');
       if (!link || event.metaKey || event.ctrlKey) return;
-      if (go(link.hash.slice(1), true)) event.preventDefault();
+      // Menu kanan atas lewat lubang hitam, tautan lain menggeser strip.
+      if (go(link.hash.slice(1), { focus: true, hole: Boolean(link.closest(".nav")) })) event.preventDefault();
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);

@@ -7,6 +7,7 @@
   --focus: #2a1650;
   --font: "Archivo Variable", system-ui, sans-serif;
   --sign: "Shrikhand", Georgia, serif;
+  --thin: "Italiana", "Cormorant Garamond", Georgia, serif;
   --side: clamp(20px, 4.4vw, 72px);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;
@@ -65,6 +66,7 @@ section:focus { outline: none; }
 .panel[data-siap]::before { opacity: 0; }
 /* Tepi film dengan lubang gigi; baru kelihatan saat kamera mundur. */
 .edge { --h: var(--margin, 70px); position: absolute; left: calc(var(--gap, 100px) * -1.5); width: calc(var(--n) * var(--pitch, 100vw) + var(--gap, 100px) * 2); height: var(--h); color: #ffb35c; font-size: calc(var(--h) * .2); font-weight: 640; line-height: 1; }
+[data-jatuh] .edge { visibility: hidden; }
 .edge-top { bottom: 100%; }
 .edge-bottom { top: 100%; }
 .edge::before { content: ""; position: absolute; inset: calc(var(--h) * .38) 0 calc(var(--h) * .15); --w: calc(var(--h) * .74); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 48'%3E%3Crect x='20' width='34' height='48' rx='9' fill='%23fff6e6'/%3E%3C/svg%3E") 0 0 / var(--w) 100% repeat-x; opacity: .92; }
@@ -81,6 +83,14 @@ section:focus { outline: none; }
 .nav[data-home] .nav-name { opacity: 0; visibility: hidden; transform: translateY(-14px); }
 .nav nav ul { display: flex; padding: 4px; }
 .nav nav a { display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 99px; font-size: .9375rem; font-weight: 580; text-decoration: none; transition: background-color .3s, color .3s; }
+.nav[data-polos] nav, .nav[data-polos] .nav-open { background: none; color: #f4f1ea; }
+.nav[data-polos] nav ul { padding: 0; gap: 34px; }
+.nav[data-polos] nav a { height: 44px; padding: 0; font-size: 1rem; font-weight: 420; opacity: .82; }
+.nav[data-polos] nav a:hover { background: none; opacity: 1; }
+.nav[data-polos] .nav-open { padding: 0; font-weight: 420; }
+.nav[data-polos] ~ .step { background: none; }
+.nav[data-polos] nav a[aria-current] { background: none; color: inherit; opacity: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .5em; }
+.nav[data-polos] .nav-name { padding: 0; background: none; color: #f4f1ea; font: 400 1.9rem/1 var(--thin); }
 .nav nav a:hover { background: rgb(255 255 255 / 14%); }
 .nav nav a[aria-current] { background: var(--sun); color: var(--indigo); }
 .step { position: fixed; z-index: 30; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: rgb(32 16 62 / 82%); color: var(--cream); --focus: var(--sun); transition: opacity .3s, transform .4s var(--ease), background-color .2s; }
@@ -106,5 +116,6 @@ section:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; }
+  .panel { transition: none !important; } /* tanpa ini halaman tujuan masih terhitung tersembunyi saat menerima fokus */
 }
 @media (max-width: 1099px) { .step { display: none; } }

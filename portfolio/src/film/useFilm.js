@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Film } from "./Film.js";
+import { fallAt } from "./motion.js";
 import { film as shared } from "./registry.js";
+
+if (import.meta.env.DEV) Object.assign(window, { film: shared, fallAt }); // untuk memotret satu titik waktu saat pengembangan
 
 export default function useFilm(pages) {
   const rootRef = useRef(null);
@@ -31,10 +34,10 @@ export default function useFilm(pages) {
     return () => { gone = true; window.removeEventListener("hashchange", onHash); film.dispose(); shared.current = null; };
   }, [pages]);
 
-  const go = useCallback((id, focus = false) => {
+  const go = useCallback((id, { focus = false, hole = false } = {}) => {
     const index = pages.findIndex((page) => page.id === id);
     if (index < 0) return false;
-    shared.current?.go(index);
+    shared.current?.go(index, { hole });
     if (focus) document.getElementById(id)?.focus({ preventScroll: true });
     return true;
   }, [pages]);
