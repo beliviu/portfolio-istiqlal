@@ -1,116 +1,15 @@
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
-  DoubleSide, Fog, Group, HemisphereLight, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
-  MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, Quaternion, RepeatWrapping,
-  ShaderMaterial, SphereGeometry, SpotLight, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight,
+  LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { QR } from "../data/qr.js";
-import { canvasTexture, clamp, FONT, smooth } from "./shared.js";
+import { canvasTexture, FONT, smooth } from "./shared.js";
+import { pebble } from "./space/props.js";
 
-/*
- * Dunia tiap proyek. Semuanya disusun dari sel yang sama dengan halaman depan:
- * jadi keramik di kafe, dinding di kedai malam, dan gunung di NEXUS.
- */
+/* Planet tiap proyek, dan benda-benda yang melayang di sekitarnya. */
 const random = (seed) => { const value = Math.sin(seed * 91.17) * 43758.5453; return value - Math.floor(value); };
 const shaded = (...meshes) => { for (const mesh of meshes) { mesh.castShadow = true; mesh.receiveShadow = true; } };
-
-function sunlight(scene, { color, intensity, position, bounds, shadow = true }) {
-  const light = new DirectionalLight(color, intensity);
-  light.position.set(...position);
-  light.castShadow = shadow;
-  light.shadow.mapSize.set(1024, 1024);
-  light.shadow.radius = 6;
-  light.shadow.bias = -0.0005;
-  light.shadow.normalBias = 0.03;
-  Object.assign(light.shadow.camera, { left: -bounds, right: bounds, top: bounds, bottom: -bounds, near: 0.5, far: 40 });
-  scene.add(light, light.target);
-  return light;
-}
-
-// Keramik buatan tangan: tiap ubin sedikit miring, jadi pantulannya tidak pernah seragam.
-export function tileWall({ width, bottom, top, z, size, tall = size, color, spread, roughness, tilt = 0.035 }) {
-  const cols = Math.ceil(width / size);
-  const rows = Math.ceil((top - bottom) / tall);
-  const mesh = new InstancedMesh(
-    new RoundedBoxGeometry(size * 0.955, tall - size * 0.045, 0.14, 1, 0.035),
-    new MeshStandardMaterial({ roughness, metalness: 0.02 }),
-    cols * rows,
-  );
-  const matrix = new Matrix4();
-  const turn = new Quaternion();
-  const axis = new Vector3();
-  const one = new Vector3(1, 1, 1);
-  const tint = new Color();
-  for (let i = 0; i < cols * rows; i += 1) {
-    axis.set(random(i + 1) - 0.5, random(i + 2.3) - 0.5, 0).normalize();
-    turn.setFromAxisAngle(axis, random(i + 7.7) * tilt);
-    matrix.compose(new Vector3((i % cols - (cols - 1) / 2) * size, bottom + (Math.floor(i / cols) + 0.5) * tall, z + random(i * 3.1) * 0.03), turn, one);
-    mesh.setMatrixAt(i, matrix);
-    mesh.setColorAt(i, tint.set(color).offsetHSL((random(i * 1.7) - 0.5) * 0.02, 0, (random(i * 5.3) - 0.5) * spread));
-  }
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function terrazzo() {
-  const texture = canvasTexture(1024, 1024, (context, width, height) => {
-    context.fillStyle = "#6f311a";
-    context.fillRect(0, 0, width, height);
-    const chips = ["#f3dcc4", "#c96f42", "#3d1a0e", "#e2a679", "#8d4425"];
-    for (let i = 0; i < 620; i += 1) {
-      const x = random(i + 0.1) * width;
-      const y = random(i + 0.2) * height;
-      const size = 5 + random(i + 0.3) ** 2 * 24;
-      context.fillStyle = chips[Math.floor(random(i + 0.4) * chips.length)];
-      context.beginPath();
-      for (let k = 0; k < 6; k += 1) {
-        const angle = (k / 6) * Math.PI * 2;
-        const reach = size * (0.55 + random(i * 7 + k) * 0.6);
-        context.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.8);
-      }
-      context.fill();
-    }
-  });
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  return texture;
-}
-
-export function wood({ base = "#4a2a18", dark = "24 11 5", light = "190 120 72", seam = "12 5 2" } = {}) {
-  return canvasTexture(1024, 1024, (context, width, height) => {
-    context.fillStyle = base;
-    context.fillRect(0, 0, width, height);
-    for (let i = 0; i < 260; i += 1) {
-      const y = random(i + 0.5) * height;
-      context.strokeStyle = random(i + 0.6) > 0.45 ? `rgb(${dark} / 26%)` : `rgb(${light} / 17%)`;
-      context.lineWidth = 1 + random(i + 0.7) * 5;
-      context.beginPath();
-      // Satu gelombang penuh per lebar tekstur, supaya sambungannya tidak terlihat.
-      for (let x = -64; x <= width + 64; x += 64) context.lineTo(x, y + Math.sin((x / width) * Math.PI * 2 + i * 0.2) * 9);
-      context.stroke();
-    }
-    context.strokeStyle = `rgb(${seam} / 70%)`;
-    context.lineWidth = 4;
-    for (let y = 0; y < height; y += 170) { context.beginPath(); context.moveTo(-9, y); context.lineTo(width + 9, y); context.stroke(); }
-  });
-}
-
-const STEAM = {
-  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-  fragmentShader: `
-uniform float time; varying vec2 vUv;
-float h(vec2 p) { return fract(sin(dot(p, vec2(27.1, 61.7))) * 43758.5); }
-float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-void main() {
-  vec2 p = vUv; p.x += (n(vec2(p.y * 3.0 - time * 0.5, 1.0)) - 0.5) * 0.45 * p.y;
-  float body = smoothstep(0.34, 0.0, abs(p.x - 0.5));
-  float puff = smoothstep(0.32, 0.85, n(vec2(p.x * 5.0, p.y * 4.0 - time * 0.9)));
-  float fade = smoothstep(0.0, 0.16, p.y) * smoothstep(1.0, 0.3, p.y);
-  gl_FragColor = vec4(vec3(1.0, 0.95, 0.9), body * puff * fade * 0.42);
-}`,
-};
 
 function coffeeCup(color) {
   const cup = new Group();
@@ -124,12 +23,8 @@ function coffeeCup(color) {
   const coffee = new Mesh(new CylinderGeometry(0.385, 0.385, 0.01, 40), new MeshStandardMaterial({ color: "#3b1b0c", roughness: 0.2 }));
   coffee.position.y = 0.55;
   shaded(bowl, saucer, handle);
-  const steam = new Mesh(new PlaneGeometry(0.75, 1.5), new ShaderMaterial({
-    ...STEAM, uniforms: { time: { value: 0 } }, transparent: true, depthWrite: false, side: DoubleSide,
-  }));
-  steam.position.y = 1.3;
-  cup.add(bowl, saucer, handle, coffee, steam);
-  return { cup, steam };
+  cup.add(bowl, saucer, handle, coffee);
+  return cup;
 }
 
 function receipt() {
@@ -178,44 +73,6 @@ function receipt() {
   const mesh = new Mesh(geometry, new MeshStandardMaterial({ map, roughness: 0.85, side: DoubleSide }));
   shaded(mesh);
   return mesh;
-}
-
-function buildCafe({ scene, side }) {
-  scene.environmentIntensity = 0.42;
-  scene.add(new HemisphereLight("#ffeede", "#7a3218", 0.8));
-  sunlight(scene, { color: "#ffe6c8", intensity: 2.5, position: [-4.5 * side, 7, 6.5], bounds: 6 });
-
-  const map = terrazzo();
-  map.repeat.set(9, 1.4);
-  const stone = new MeshStandardMaterial({ map, roughness: 0.34 });
-  const rim = new MeshStandardMaterial({ color: "#5a2614", roughness: 0.4 });
-  const counter = new Mesh(new BoxGeometry(44, 0.3, 5.6), [rim, rim, stone, rim, rim, rim]);
-  counter.position.set(0, -0.15, -0.2);
-  counter.receiveShadow = true;
-  scene.add(
-    tileWall({ width: 34, bottom: 0, top: 9, z: -3, size: 0.72, color: "#9d5438", spread: 0.055, roughness: 0.26 }),
-    tileWall({ width: 34, bottom: -8.9, top: -0.3, z: 2.35, size: 0.72, color: "#74361f", spread: 0.04, roughness: 0.32 }),
-    counter,
-  );
-
-  const { cup, steam } = coffeeCup("#f8ead9");
-  cup.position.set(2.12 * side, 0, 1.6);
-  cup.rotation.y = side > 0 ? -0.5 : 2.4;
-  const printer = new Group();
-  const shell = new MeshStandardMaterial({ color: "#241b18", roughness: 0.42 });
-  const body = new Mesh(new RoundedBoxGeometry(1.05, 0.56, 1.1, 4, 0.1), shell);
-  body.position.y = 0.28;
-  const slot = new Mesh(new BoxGeometry(0.78, 0.02, 0.07), new MeshBasicMaterial({ color: "#050302" }));
-  slot.position.set(0, 0.562, -0.02);
-  const lamp = new Mesh(new SphereGeometry(0.03, 16, 12), new MeshBasicMaterial({ color: "#7dffa8" }));
-  lamp.position.set(0.38, 0.5, 0.52);
-  shaded(body);
-  printer.add(body, slot, lamp, receipt());
-  printer.position.set(2.3 * side, 0, -1.7);
-  printer.rotation.y = -0.32 * side;
-  scene.add(cup, printer);
-
-  return ({ time, calm }) => { steam.material.uniforms.time.value = calm ? 3 : time; };
 }
 
 export function icedDrink([syrup, brew, blend, milk, foam] = ["#5a2c14", "#8d5530", "#e2bd94", "#efd3b0", "#8a4a1e"]) {
@@ -279,168 +136,91 @@ function tableSign() {
   return sign;
 }
 
-function buildTable({ scene, side }) {
-  scene.environmentIntensity = 0.2;
-  scene.add(new HemisphereLight("#ffd9b0", "#1a0d06", 0.42));
-  sunlight(scene, { color: "#ffcf9a", intensity: 0.75, position: [3 * side, 4, 9], bounds: 5, shadow: false });
 
-  const spot = new SpotLight("#ffc37e", 190, 22, 0.62, 0.75, 1.75);
-  spot.position.set(0.2 * side, 6.4, 1.5);
-  spot.target.position.set(0, 0, 0);
-  spot.castShadow = true;
-  spot.shadow.mapSize.set(1024, 1024);
-  spot.shadow.radius = 6;
-  spot.shadow.bias = -0.0008;
-  scene.add(spot, spot.target);
-
-  const table = new Mesh(new CylinderGeometry(3.7, 3.62, 0.2, 96), [
-    new MeshStandardMaterial({ color: "#3a1f11", roughness: 0.5 }),
-    new MeshStandardMaterial({ map: wood(), roughness: 0.42 }),
-    new MeshStandardMaterial({ color: "#1a0d06" }),
-  ]);
-  table.position.y = -0.1;
-  table.rotation.y = 0.35;
-  shaded(table);
-  const leg = new Mesh(new CylinderGeometry(0.22, 0.3, 9, 32), new MeshStandardMaterial({ color: "#120a06", roughness: 0.5 }));
-  leg.position.y = -4.7;
-  scene.add(
-    tileWall({ width: 34, bottom: -9, top: 10, z: -4.4, size: 0.84, color: "#4a2a19", spread: 0.05, roughness: 0.3 }),
-    table, leg,
-  );
-
-  const lamp = new Group();
-  const shade = new Mesh(new LatheGeometry([[0.1, 0.62], [0.16, 0.6], [0.34, 0.42], [0.95, 0.02], [0.97, 0], [0.93, 0.01]].map(([x, y]) => new Vector2(x, y)), 64),
-    new MeshStandardMaterial({ color: "#b5713a", roughness: 0.32, metalness: 0.75, side: DoubleSide }));
-  const bulb = new Mesh(new SphereGeometry(0.2, 24, 16), new MeshBasicMaterial({ color: "#fff0cf", toneMapped: false }));
-  bulb.position.y = 0.13;
-  const cable = new Mesh(new CylinderGeometry(0.018, 0.018, 14, 8), new MeshStandardMaterial({ color: "#0c0705" }));
-  cable.position.y = 7.6;
-  lamp.add(shade, bulb, cable);
-  lamp.position.set(0, 4.02, -0.7);
-  const glow = new PointLight("#ffb56b", 9, 9, 1.8);
-  glow.position.set(0, 3.9, -1.6);
-  scene.add(lamp, glow);
-
-  const glass = icedDrink();
-  glass.position.set(-2.15 * side, 0, 0.95);
-  const sign = tableSign();
-  sign.position.x = 2.25 * side;
-  sign.position.z = -0.35;
-  sign.rotation.set(-0.12, -0.42 * side, 0);
-  scene.add(glass, sign);
-
-  return ({ time, calm }) => {
-    const swing = calm ? 0 : Math.sin(time * 0.7) * 0.02;
-    lamp.rotation.z = swing;
-    spot.position.x = 0.2 * side + swing * 14;
-  };
-}
-
-function buildNight({ scene, side, compact }) {
-  scene.environmentIntensity = 0.16;
-  scene.fog = new Fog("#5b4480", 14, 46);
-  scene.add(new HemisphereLight("#8f86d8", "#171536", 1.15));
-  const moonAt = new Vector3(-5.2 * side, 3.7, -22);
-  sunlight(scene, { color: "#bff5e2", intensity: 1.7, position: [-3.6 * side, 7, -5.5], bounds: 6 });
-  sunlight(scene, { color: "#a79cf0", intensity: 0.85, position: [3 * side, 5, 9], bounds: 5, shadow: false });
-
-  const size = 0.62;
-  const cols = compact ? 44 : 74;
-  const rows = compact ? 46 : 48;
-  const near = compact ? 5.9 : 7.1;
-  const land = new InstancedMesh(new RoundedBoxGeometry(size * 0.95, 8, size * 0.95, 1, 0.05), new MeshStandardMaterial({ roughness: 0.62 }), cols * rows);
-  land.receiveShadow = true;
-  land.frustumCulled = false;
-  const matrix = new Matrix4();
-  const tint = new Color();
-  const water = [];
-  const trees = [];
-  const peaks = [[-9.5, -18, 3.3, 3.6], [-0.8, -20.5, 4.7, 4.6], [5.2, -18, 3.7, 3.8], [9.6, -20.5, 4.9, 4.8], [-14.5, -20, 4, 5], [15.5, -19, 3.8, 4.6], [-20, -19, 4, 5]];
-  for (let i = 0; i < cols * rows; i += 1) {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = (col - (cols - 1) / 2) * size;
-    const z = near - row * size;
-    const rough = random(col * 13.7 + row * 7.31);
-    let height = -9;
-    for (const [px, pz, top, reach] of peaks) {
-      const away = Math.hypot(x - px * side, (z - pz) * 0.95) / reach;
-      height = Math.max(height, top * (1 - away) + 0.3);
-    }
-    const shore = -10.8 + Math.sin(x * 0.4) * 0.8;
-    if (z < shore) height = Math.max(height, 0.12 + rough * 0.35); else height = -1;
-    const deck = Math.abs(x) < 2.75 && z > -1.95 && z < 2.2;
-    if (deck) {
-      matrix.makeTranslation(x, -4 - 0.01, z);
-      tint.set("#4b3f7d").offsetHSL(0, 0, (rough - 0.5) * 0.045);
-    } else if (height < 0) {
-      water.push({ index: i, x, z, seed: rough });
-      matrix.makeTranslation(x, -4.42, z);
-      const path = Math.exp(-(((x - moonAt.x * (0.2 + clamp(-z / 11) * 0.45)) / 1.15) ** 2)) * clamp((3 - z) / 9);
-      tint.set("#2b2a63").lerp(new Color("#8fe3cf"), path * (0.25 + rough * 0.55)).offsetHSL(0, 0, (rough - 0.5) * 0.03);
-    } else {
-      const y = height + (rough - 0.5) * 0.5;
-      matrix.makeTranslation(x, y - 4, z);
-      if (y > 3 + rough * 0.6) tint.set("#ece6ff");
-      else tint.set("#332a63").lerp(new Color("#7d67ad"), clamp(y / 5)).offsetHSL(0, 0, (rough - 0.5) * 0.04);
-      if (y < 0.75 && rough > 0.55 && z > shore - 2.6) trees.push({ x, y, z, scale: 0.45 + random(i) * 0.5 });
-    }
-    land.setMatrixAt(i, matrix);
-    land.setColorAt(i, tint);
-  }
-  // Alas gelap supaya langit tidak tembus dari celah antarsel.
-  const bed = new Mesh(new PlaneGeometry(90, 40), new MeshBasicMaterial({ color: "#15133a" }));
-  bed.rotation.x = -Math.PI / 2;
-  bed.position.set(0, -0.7, -8);
-  scene.add(land, bed);
-
-  // Pohon pinus bertumpuk tiga.
-  const pines = new InstancedMesh(new ConeGeometry(0.42, 0.8, 4, 1), new MeshStandardMaterial({ color: "#1f3a45", roughness: 0.8, flatShading: true }), trees.length * 3);
-  const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 4);
-  trees.forEach((tree, index) => {
-    for (let level = 0; level < 3; level += 1) {
-      const width = tree.scale * (1 - level * 0.24);
-      matrix.compose(new Vector3(tree.x, tree.y + tree.scale * (0.4 + level * 0.42), tree.z), turn, new Vector3(width, tree.scale, width));
-      pines.setMatrixAt(index * 3 + level, matrix);
-    }
+// Benda melayang: naik turun dan berputar pelan, masing-masing dengan iramanya sendiri.
+function drift(items) {
+  const rest = items.map(({ object }) => ({ y: object.position.y, turn: object.rotation.clone() }));
+  return ({ time, calm }) => items.forEach(({ object, sway = 0.12, spin = 0.12, pace = 0.5, wobble = 0 }, index) => {
+    const t = calm ? 0 : time * pace + index * 2.1;
+    object.position.y = rest[index].y + Math.sin(t) * sway;
+    object.rotation.x = rest[index].turn.x + Math.sin(t * 0.7) * spin;
+    object.rotation.z = rest[index].turn.z + Math.cos(t * 0.6) * spin;
+    if (wobble) object.scale.set(1 + Math.sin(t * 3.1) * wobble, 1 + Math.sin(t * 3.1 + 2.1) * wobble, 1 + Math.sin(t * 2.6 + 4) * wobble).multiplyScalar(object.userData.size);
   });
-  scene.add(pines);
-
-  const moon = new Mesh(new SphereGeometry(1.55, 48, 32), new MeshBasicMaterial({ color: "#9fe6d2", fog: false, toneMapped: false }));
-  moon.position.copy(moonAt);
-  const halo = new Sprite(new SpriteMaterial({
-    map: canvasTexture(256, 256, (context) => {
-      const gradient = context.createRadialGradient(128, 128, 20, 128, 128, 128);
-      gradient.addColorStop(0, "rgb(159 230 210 / 60%)");
-      gradient.addColorStop(0.4, "rgb(159 230 210 / 16%)");
-      gradient.addColorStop(1, "rgb(159 230 210 / 0%)");
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, 256, 256);
-    }),
-    transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false,
-  }));
-  halo.position.copy(moonAt);
-  halo.scale.setScalar(10.5);
-
-  const count = 320;
-  const stars = new Float32Array(count * 3);
-  for (let i = 0; i < count; i += 1) stars.set([(random(i + 0.11) - 0.5) * 70, 2 + random(i + 0.22) * 26, -30 - random(i + 0.33) * 8], i * 3);
-  const sky = new BufferGeometry();
-  sky.setAttribute("position", new BufferAttribute(stars, 3));
-  const starlight = new Points(sky, new PointsMaterial({ color: "#f3efff", size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0.85, fog: false, depthWrite: false }));
-  scene.add(halo, moon, starlight);
-
-  let drawn = false;
-  return ({ time, calm }) => {
-    if (calm && drawn) return;
-    drawn = true;
-    starlight.material.opacity = calm ? 0.85 : 0.72 + Math.sin(time * 1.3) * 0.16;
-    for (const cell of water) {
-      const y = Math.sin(cell.x * 0.9 + time * 0.9) * 0.05 + Math.sin(cell.z * 1.3 - time * 1.2 + cell.seed) * 0.05;
-      land.setMatrixAt(cell.index, matrix.makeTranslation(cell.x, y - 4.42, cell.z));
-    }
-    land.instanceMatrix.needsUpdate = true;
-  };
 }
 
-export const WORLDS = { cafe: buildCafe, table: buildTable, night: buildNight };
+function lights(scene, { sun, power, from, sky, ground, fill = 0.7, env = 0.35 }) {
+  scene.environmentIntensity = env;
+  const light = new DirectionalLight(sun, power);
+  light.position.set(...from);
+  scene.add(light, new HemisphereLight(sky, ground, fill));
+}
+
+function buildCafe({ scene, side }) {
+  lights(scene, { sun: "#ffe3bd", power: 3, from: [-5 * side, 5, 5], sky: "#a99bff", ground: "#c9763c", fill: 1.1 });
+  const cup = coffeeCup("#f8ead9");
+  cup.position.set(2.35 * side, 1.75, 0.3);
+  cup.rotation.set(0.5, -0.5 * side, 0.62 * side);
+  cup.scale.setScalar(0.95);
+  // Kopi yang tumpah tanpa gravitasi jadi butiran bulat.
+  const brew = new MeshPhysicalMaterial({ color: "#5a2a12", roughness: 0.12, clearcoat: 1, envMapIntensity: 2.2 });
+  const drops = [[1.62, 2.55, 0.5, 0.23], [1.2, 2.98, 0.1, 0.12], [1.98, 2.98, 0.2, 0.08], [0.82, 2.76, 0.6, 0.06], [1.45, 3.3, 0, 0.05]].map(([x, y, z, size]) => {
+    const drop = new Mesh(new SphereGeometry(1, 32, 24), brew);
+    drop.position.set(x * side, y, z);
+    drop.scale.setScalar(size);
+    drop.userData.size = size;
+    return drop;
+  });
+  const paper = receipt();
+  paper.position.set(-2.15 * side, 0.15, -0.7);
+  paper.rotation.set(0.5, 0.5 * side, -0.3 * side);
+  scene.add(cup, paper, ...drops);
+  return drift([{ object: cup, sway: 0.09, spin: 0.09 }, { object: paper, spin: 0.2, pace: 0.4 }, ...drops.map((object, i) => ({ object, sway: 0.1, pace: 0.6 + i * 0.07, wobble: 0.07 }))]);
+}
+
+function buildMoon({ scene, side }) {
+  lights(scene, { sun: "#fff0dc", power: 2.8, from: [5 * side, 4, 6], sky: "#9db4ff", ground: "#5a4a86", fill: 0.9 });
+  const glass = icedDrink();
+  glass.position.set(-2.0 * side, 2.05, 0.4);
+  glass.rotation.set(0.25, 0, 0.42 * side);
+  const sign = tableSign();
+  sign.position.set(2.1 * side, 1.55, -0.4);
+  sign.rotation.set(-0.1, -0.42 * side, -0.12 * side);
+  scene.add(glass, sign);
+  return drift([{ object: glass, sway: 0.13, spin: 0.1 }, { object: sign, sway: 0.1, spin: 0.05, pace: 0.42 }]);
+}
+
+function buildRing({ scene, side }) {
+  lights(scene, { sun: "#ffe0f0", power: 2.7, from: [-5 * side, 6, 4], sky: "#b7a4ff", ground: "#5a2f8c", fill: 1.1 });
+  const stone = new MeshStandardMaterial({ color: "#8f7bb5", roughness: 0.85 });
+  const shape = pebble();
+  const rocks = Array.from({ length: 13 }, (_, i) => {
+    const rock = new Mesh(shape, stone);
+    const angle = (i / 13) * 6.283 + random(i) * 0.4;
+    rock.position.set(Math.cos(angle) * (2.5 + random(i + 3) * 0.9) * side, 1.1 + Math.sin(angle) * 0.75 + Math.cos(angle) * 0.7, Math.sin(angle) * -1.9);
+    rock.rotation.set(random(i + 1) * 6, random(i + 2) * 6, 0);
+    rock.scale.setScalar(0.05 + random(i + 5) ** 2 * 0.17);
+    scene.add(rock);
+    return { object: rock, sway: 0.07, spin: 0.5, pace: 0.3 + random(i + 7) * 0.3 };
+  });
+  return drift(rocks);
+}
+
+/* `planet`: letak di layar (x, y) dan jari-jarinya, dihitung dari tinggi layar. `sun`: arah datang cahaya. */
+export const WORLDS = {
+  cafe: {
+    build: buildCafe,
+    look: { kind: 1, lod: -0.4, spin: 0.4, deep: ["#0c0514"], nebA: ["#7a3a24", 0.36], nebB: ["#e08a4a", 0.16], air: ["#ffcf9e", 0.5], dusk: ["#e8894e", 0.8], sunCol: ["#fff0dc", 1.35], pA: ["#2a130c"], pB: ["#6b3a20"], pC: ["#d9b489"] },
+    sun: [-0.62, 0.52, 0.42], wide: [0.8, 0.86, 0.66], tall: [0.62, 0.36, 0.25],
+  },
+  table: {
+    build: buildMoon,
+    look: { kind: 2, lod: -0.6, spin: 1.2, deep: ["#060a22"], nebA: ["#23489c", 0.42], nebB: ["#6a5ad0", 0.24], air: ["#9ab6ff", 0.3], dusk: ["#c9a08a", 0.5], sunCol: ["#fff2e2", 1.9], haze: 0.45, pA: ["#6e6a80"], pB: ["#b9b2bf"], pC: ["#efe6df"] },
+    sun: [-0.66, 0.42, 0.46], wide: [0.31, 0.45, 0.39], tall: [0.5, 0.31, 0.21],
+  },
+  night: {
+    build: buildRing,
+    look: { kind: 3, lod: -0.4, ring: true, spin: 2, deep: ["#0b0524"], nebA: ["#5a2aa0", 0.42], nebB: ["#e05aa8", 0.24], air: ["#c08aff", 0.7], dusk: ["#ff6fb0", 1], sunCol: ["#fff0f6", 1.6], pA: ["#2e1466"], pB: ["#8a4fd0"], pC: ["#f0b8e6"] },
+    sun: [-0.6, 0.5, 0.5], wide: [0.72, 0.4, 0.31], tall: [0.56, 0.29, 0.125],
+  },
+};

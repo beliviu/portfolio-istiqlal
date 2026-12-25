@@ -1,17 +1,21 @@
-import { useState } from "react";
-import Stage from "../components/Stage.jsx";
+import { useRef, useState } from "react";
 import { SERVICES, SITE } from "../data/site.js";
+import Scene from "../film/Scene.jsx";
 import { formatRupiah } from "../lib/journal.js";
 
-const OPTIONS = { shot: "night", time: 4 };
+const OPTIONS = { shot: "night" };
 
 export default function Contact() {
+  const viewRef = useRef(null);
   const [chosen, setChosen] = useState([]);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState("");
   const services = SERVICES.filter((service) => chosen.includes(service.id));
 
-  const toggle = (id) => setChosen((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  const toggle = (id) => {
+    viewRef.current?.send();
+    setChosen((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  };
   const body = [
     "Halo Fajar,", "",
     services.length ? `Saya butuh: ${services.map((service) => service.label).join(", ")}.` : "Saya ingin berdiskusi soal proyek.",
@@ -27,10 +31,10 @@ export default function Contact() {
 
   return (
     <section id="kontak" tabIndex={-1} className="panel contact">
-      <Stage kind="sawah" options={OPTIONS} className="fill-stage" />
+      <Scene kind="orbit" options={OPTIONS} onView={(view) => { viewRef.current = view; }} />
       <div className="contact-copy">
         <h2>Ngobrol, yuk.</h2>
-        <p>Lampu saung masih nyala. Biasanya saya balas dalam 1×24 jam.</p>
+        <p>Antenanya nyala terus. Biasanya saya balas dalam 1×24 jam.</p>
         <fieldset>
           <legend>Butuh apa?</legend>
           {SERVICES.map((service) => (
@@ -40,12 +44,12 @@ export default function Contact() {
             </label>
           ))}
         </fieldset>
-        <label className="note">Ceritanya
+        <label className="note"><span>Ceritanya</span>
           <textarea rows="2" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Misalnya: butuh kasir untuk dua cabang" />
         </label>
         <div className="actions">
-          <a className="button" href={mail}>Kirim lewat email</a>
-          <button type="button" className="button button-quiet" onClick={copy}><span role="status">{copied || "Salin alamat email"}</span></button>
+          <a className="button" href={mail} onClick={() => viewRef.current?.send()}>Kirim lewat email</a>
+          <button type="button" className="button button-quiet" onClick={copy}><span role="status">{copied || "Salin alamat"}</span></button>
         </div>
         <p className="contact-mail">{SITE.email}</p>
       </div>

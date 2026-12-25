@@ -1,4 +1,4 @@
-// Angka acak yang selalu sama, supaya sawahnya tidak berubah tiap kali halaman dibuka.
+// Angka acak yang selalu sama, supaya susunannya tidak berubah tiap kali halaman dibuka.
 export function random(seed) {
   let state = seed >>> 0;
   return () => {

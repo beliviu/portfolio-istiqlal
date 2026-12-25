@@ -1,20 +1,23 @@
 import {
   CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, Shape, Vector3,
+  PerspectiveCamera, PlaneGeometry, Scene, Shape, Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { icedDrink, tileWall, wood } from "./worlds.js";
-import { addLights, canvasTexture, clamp, damp, disposeScene, FONT, PALETTE } from "./shared.js";
+import { icedDrink } from "./worlds.js";
+import { addLights, canvasTexture, clamp, damp, disposeScene, FONT } from "./shared.js";
+import { Backdrop } from "./space/backdrop.js";
+import { canteen } from "./space/station.js";
 import { formatNumber } from "../lib/journal.js";
 
 /*
- * Meja kasir: timbangan jurnal di tengah, pesanan dan uangnya di depan.
+ * Kasir di kantin stasiun: timbangan jurnal di tengah, pesanan dan uangnya di depan.
  * Tiap baris jurnal jatuh sebagai balok, tingginya sebanding dengan nilainya.
  */
 const STACK_HEIGHT = 4.6;
 const ARM = 2.35;
 const SLAB = { width: 2.9, depth: 1.7 };
 const GROUND = -2.1;
+const BACK = -5.6;
 const PITCH = 0.24;
 const COIN = { height: 0.085, perStack: 12, value: 4000 };
 
@@ -49,19 +52,13 @@ export class ScaleView {
     this.anchor = ".scale-area";
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(27, 1, 1, 80);
-    this.light = addLights(this.scene, { position: [-2.5, 15, 6], bounds: 8, mapSize: 1024 });
-    // Dinding ubin kit-kat dan meja kayu terang.
-    const narrow = window.innerWidth < 860;
-    this.wall = tileWall({ width: narrow ? 24 : 62, bottom: GROUND, top: narrow ? 46 : 26, z: -5.6, size: 0.46, tall: 2.1, color: "#efc566", spread: 0.05, roughness: 0.34, tilt: 0.03 });
-    const grain = wood({ base: "#c98d4f", dark: "112 58 20", light: "255 224 170", seam: "92 46 16" });
-    grain.wrapS = RepeatWrapping;
-    grain.wrapT = RepeatWrapping;
-    grain.repeat.set(8, 6);
-    this.table = new Mesh(new PlaneGeometry(110, 82), new MeshStandardMaterial({ map: grain, roughness: 0.5 }));
-    this.table.rotation.x = -Math.PI / 2;
-    this.table.position.set(0, GROUND, 41 - 5.6);
-    this.table.receiveShadow = true;
-    this.scene.add(this.wall, this.table);
+    addLights(this.scene, { position: [-2.5, 15, 6], bounds: 8, mapSize: 1024 })({ sun: 2.3, sky: 1.05, env: 0.34 });
+    this.scene.add(canteen({ floor: GROUND, z: BACK }));
+    this.backdrop = new Backdrop({
+      kind: 1, lod: -0.2, spin: 2.6, deep: ["#0a0722"], nebA: ["#4a37b4", 0.45], nebB: ["#e0567a", 0.26], air: ["#ffb574", 0.7], dusk: ["#ff8a45", 1], sunCol: ["#ffe9cf", 1.6], pA: ["#3a1450"], pB: ["#c4568a"], pC: ["#ffd9a8"],
+    });
+    this.backdrop.uniforms.u_sunDir.value.set(-0.6, 0.55, 0.35).normalize();
+    this.scene.add(this.backdrop.mesh);
 
     // Pesanan yang dipilih muncul di meja, uang tunainya bertumpuk di kanan.
     const items = {
@@ -75,7 +72,7 @@ export class ScaleView {
     });
     this.coins = new InstancedMesh(
       new CylinderGeometry(0.34, 0.34, COIN.height * 0.92, 32),
-      new MeshStandardMaterial({ color: "#e0aa3e", roughness: 0.3, metalness: 0.75 }), COIN.perStack * 3,
+      new MeshStandardMaterial({ color: "#ffb938", roughness: 0.34, metalness: 0.4 }), COIN.perStack * 3,
     );
     const matrix = new Matrix4();
     for (let i = 0; i < COIN.perStack * 3; i += 1) {
@@ -91,11 +88,11 @@ export class ScaleView {
     this.coinTarget = 0;
     this.scene.add(this.coins);
     this.material = {
-      debit: new MeshStandardMaterial({ roughness: 0.45 }),
-      kredit: new MeshStandardMaterial({ roughness: 0.45 }),
-      palsu: new MeshStandardMaterial({ roughness: 0.8 }),
-      metal: new MeshStandardMaterial({ roughness: 0.38, metalness: 0.15 }),
-      dark: new MeshStandardMaterial({ roughness: 0.5 }),
+      debit: new MeshStandardMaterial({ color: "#2f55f0", roughness: 0.45 }),
+      kredit: new MeshStandardMaterial({ color: "#ea4128", roughness: 0.45 }),
+      palsu: new MeshStandardMaterial({ color: "#9aa49c", roughness: 0.8 }),
+      metal: new MeshStandardMaterial({ color: "#f1ece6", roughness: 0.38, metalness: 0.15 }),
+      dark: new MeshStandardMaterial({ color: "#2a1650", roughness: 0.5 }),
     };
 
     const foot = new Mesh(new CylinderGeometry(1.15, 1.15, 1.7, 3, 1), this.material.dark);
@@ -114,19 +111,11 @@ export class ScaleView {
 
     this.slabs = [];
     this.spin = 0;
+    this.sway = 0;
+    this.span = 12;
     this.started = false;
     this.lines = [];
     this.look = new Vector3(0, 1.1, 0);
-  }
-
-  setTheme(theme) {
-    const palette = PALETTE[theme];
-    const night = theme === "gelap";
-    this.light({ sun: night ? 1.1 : 2.4, sky: night ? 0.42 : 1.05, env: night ? 0.16 : 0.34 });
-    this.wall.material.color.set(night ? "#7d6a58" : "#ffffff");
-    this.table.material.color.set(night ? "#a08672" : "#ffffff");
-    for (const name of ["debit", "kredit", "metal", "dark"]) this.material[name].color.set(palette[name]);
-    this.material.palsu.color.set(theme === "gelap" ? "#8d978f" : "#9aa49c");
   }
 
   resize(width, height, anchor) {
@@ -139,6 +128,10 @@ export class ScaleView {
     this.camera.setViewOffset(width, height, width / 2 - (box.x + box.width / 2), height / 2 - (box.y + box.height / 2), width, height);
     this.camera.position.set(0, this.look.y + Math.sin(PITCH) * this.distance, Math.cos(PITCH) * this.distance);
     this.camera.lookAt(this.look);
+    this.camera.updateMatrixWorld();
+    this.span = width / scale;
+    const at = new Vector3(3.4, 3.7, BACK).project(this.camera);
+    this.backdrop.place(this.camera, height, at.x / 2 + 0.5, 0.5 - at.y / 2, 1.9 * scale);
   }
 
   setOrder(quantities, cash) {
@@ -224,8 +217,11 @@ export class ScaleView {
     slab.turn = -out * (3 + Math.random() * 2);
   }
 
-  update({ step, calm, pointer, travel }) {
-    if (!this.started && travel > 0.3) { this.started = true; this.sync(); }
+  update({ step, time, calm, pointer, here, moving, pan }) {
+    if (!this.started && here && !moving) { this.started = true; this.sync(); }
+    const clock = calm ? 0 : time % 3600;
+    this.backdrop.uniforms.u_time.value = clock;
+    this.backdrop.uniforms.u_spin.value = 2.6 + clock * 0.012;
 
     const base = { debit: 0, kredit: 0 };
     const load = { debit: 0, kredit: 0 };
@@ -287,11 +283,12 @@ export class ScaleView {
     this.coins.count = Math.round(this.coinLevel);
 
     const sway = pointer.active && !calm ? clamp(pointer.x, -1, 1) : 0;
-    const angle = sway * 0.07;
+    this.sway = damp(this.sway, sway * 0.07, 3, step);
     const reach = Math.cos(PITCH) * this.distance;
-    this.camera.position.x = damp(this.camera.position.x, Math.sin(angle) * reach, 3, step);
-    this.camera.position.z = damp(this.camera.position.z, Math.cos(angle) * reach, 3, step);
+    this.camera.position.x = Math.sin(this.sway) * reach - pan * this.span * 0.14;
+    this.camera.position.z = Math.cos(this.sway) * reach;
     this.camera.lookAt(this.look);
+    this.camera.rotateY(pan * 0.07);
   }
 
   remove(slab) {
@@ -302,5 +299,5 @@ export class ScaleView {
     slab.label.material.dispose();
   }
 
-  dispose() { disposeScene(this.scene); }
+  dispose() { this.backdrop.dispose(); disposeScene(this.scene); }
 }

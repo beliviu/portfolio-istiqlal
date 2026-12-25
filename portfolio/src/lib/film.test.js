@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DURATION, durationOf, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "../film/motion.js";
+
+const SIZES = [[390, 844], [360, 640], [820, 1180], [1280, 720], [1920, 1080], [2560, 1080]];
+
+test("saat diam, satu halaman tepat memenuhi layar", () => {
+  for (const [w, h] of SIZES) {
+    const box = rectOf(3, 3, 0, frameOf(w, h));
+    assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, w, h]);
+  }
+});
+
+test("tidak pernah lebih dari dua halaman terlihat, dan luasnya tidak lebih dari satu layar", () => {
+  for (const [w, h] of SIZES) {
+    const frame = frameOf(w, h);
+    for (let i = 0; i <= 200; i += 1) {
+      const { pos, pull } = moveAt(i / 200, { from: 2, to: 3, pull: 0.5 });
+      const seen = [0, 1, 2, 3, 4, 5].map((page) => rectOf(page, pos, pull, frame)).filter((box) => box.x < w - 0.5 && box.x + box.width > 0.5);
+      const area = seen.reduce((sum, box) => sum + (Math.min(w, box.x + box.width) - Math.max(0, box.x)) * box.height, 0);
+      assert.ok(seen.length <= 2, `${seen.length} halaman di ${w}x${h}`);
+      assert.ok(area <= w * h * 1.001);
+    }
+  }
+});
+
+test("gerakan mulai dari posisi tarikan, tidak pernah berbalik, dan mengunci pas di tujuan", () => {
+  for (const [from, to, pull] of [[2, 3, 0], [2.08, 3, 0.7], [4.9, 4, 0.6], [0, 7, 0]]) {
+    const start = moveAt(0, { from, to, pull });
+    assert.ok(Math.abs(start.pos - from) < 1e-9 && Math.abs(start.pull - pull) < 1e-9);
+    let last = from;
+    for (let i = 1; i <= 100; i += 1) {
+      const { pos } = moveAt(i / 100, { from, to, pull });
+      assert.ok((pos - last) * Math.sign(to - from) >= -1e-9);
+      last = pos;
+    }
+    assert.deepEqual(moveAt(1, { from, to, pull }), { pos: to, pull: 0 });
+  }
+  assert.deepEqual(springAt(1, { from: 2.05, to: 2, pull: 0.6 }), { pos: 2, pull: 0 });
+  assert.equal(durationOf(1), DURATION);
+  assert.ok(durationOf(7) <= 1900);
+});
+
+test("tarikan kecil hanya mengintip, tarikan besar memindahkan", () => {
+  assert.ok(tug(5000, 130).shift < 0.1);
+  assert.ok(tug(5000, 130, true).shift < 0.04);
+  assert.equal(releaseOf(20, 0.1, 390), 0);
+  assert.equal(releaseOf(90, 0.1, 390), 1);
+  assert.equal(releaseOf(-40, -0.9, 390), -1);
+  assert.equal(releaseOf(40, -0.9, 390), 0);
+});
+
+// Satu usapan trackpad: naik cepat, lalu sisa inersia panjang yang makin kecil.
+function swipe(gate, start, peak = 60, length = 70) {
+  let moves = 0;
+  for (let i = 0; i < length; i += 1) {
+    const time = start + i * 16;
+    const size = i < 6 ? (peak * (i + 1)) / 6 : peak * 0.94 ** (i - 6);
+    if (gate.feed(size, time)) { moves += 1; gate.lock(time + 1080); }
+  }
+  return moves;
+}
+
+test("satu usapan trackpad memindahkan tepat satu halaman, termasuk sisa inersianya", () => {
+  for (const peak of [40, 60, 120, 200]) {
+    const gate = new WheelGate();
+    assert.equal(swipe(gate, 0, peak), 1, `puncak ${peak}`);
+    assert.equal(swipe(gate, 1800, peak), 1, `usapan kedua, puncak ${peak}`);
+  }
+});
+
+test("satu klik roda tetikus belum memindahkan, dua klik memindahkan", () => {
+  const gate = new WheelGate();
+  assert.ok(WHEEL_LIMIT > 120);
+  assert.equal(gate.feed(100, 0), 0);
+  assert.equal(gate.feed(100, 90), 1);
+  const slow = new WheelGate();
+  assert.equal(slow.feed(100, 0), 0);
+  assert.equal(slow.feed(100, 900), 0);
+});

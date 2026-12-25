@@ -1,56 +1,48 @@
-import { useRef, useState } from "react";
-import Stage from "../components/Stage.jsx";
+import { useEffect, useRef } from "react";
 import { SITE } from "../data/site.js";
+import { film } from "../film/registry.js";
+import Scene from "../film/Scene.jsx";
 
-const OPTIONS = { shot: "hero", time: 0, intro: true };
-const HOURS = ["Subuh", "Fajar", "Siang", "Senja", "Malam"];
-const HOLD_AFTER = 180;
+const OPTIONS = { shot: "hero", intro: true };
+const HOLD_AFTER = 160;
 
 export default function Hero() {
   const viewRef = useRef(null);
   const sectionRef = useRef(null);
-  const knobRef = useRef(null);
   const spotRef = useRef(null);
   const timer = useRef(0);
-  const [hour, setHour] = useState(0);
 
   const onView = (view) => {
     viewRef.current = view;
     if (!view) return;
-    view.onTime = (time, intro) => {
-      const index = Math.round(time) % HOURS.length;
-      setHour(index);
-      sectionRef.current?.style.setProperty("--jam", time.toFixed(3));
-      if (sectionRef.current) sectionRef.current.dataset.siap = intro >= 0.3 ? "ya" : "";
-      if (knobRef.current) knobRef.current.dataset.bulan = time > 3.55 || time < 0.35 ? "ya" : "";
-      const at = view.desk();
-      if (spotRef.current) { spotRef.current.style.left = `${at.x}%`; spotRef.current.style.top = `${at.y}%`; }
+    view.onFrame = (intro) => {
+      if (intro < 0.45 || sectionRef.current?.dataset.terbit) return;
+      sectionRef.current.dataset.terbit = "ya";
+      const at = view.astronaut();
+      spotRef.current.style.left = `${at.x}%`;
+      spotRef.current.style.top = `${at.y}%`;
     };
   };
 
-  const locate = (event) => {
-    const rect = sectionRef.current.getBoundingClientRect();
-    return [((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2];
-  };
+  const release = () => { clearTimeout(timer.current); viewRef.current?.hold(false); };
   const press = (event) => {
     if (event.button || event.target.closest("a, button")) return;
-    viewRef.current?.tap(...locate(event));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => viewRef.current?.hold(true), HOLD_AFTER);
   };
-  const release = () => { clearTimeout(timer.current); viewRef.current?.hold(false); };
+  // Begitu jari mulai menggeser halaman, planetnya berhenti diputar.
+  useEffect(() => { if (film.current) film.current.onDrag = release; });
 
   return (
     <section
-      id="profil" tabIndex={-1} ref={sectionRef} className="panel hero" data-jam={HOURS[hour].toLowerCase()}
-      onPointerDown={press} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}
+      id="profil" tabIndex={-1} ref={sectionRef} className="panel hero"
+      onPointerDown={press} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={(event) => { if (!event.target.closest("a")) event.preventDefault(); }}
     >
-      <Stage kind="sawah" options={OPTIONS} className="hero-stage" onView={onView}>
-        <picture>
-          <source media="(max-aspect-ratio: 9/10)" srcSet="/images/sawah-tegak.webp" />
-          <img src="/images/sawah.webp" alt="" fetchPriority="high" />
-        </picture>
-      </Stage>
+      <Scene kind="orbit" options={OPTIONS} onView={onView} />
+      <picture className="hero-poster">
+        <source media="(max-aspect-ratio: 9/10)" srcSet="/images/orbit-tegak.webp" />
+        <img src="/images/orbit.webp" alt="" fetchPriority="high" />
+      </picture>
       <div className="hero-copy">
         <h1>
           <span className="sr-only">{SITE.name}</span>
@@ -63,15 +55,7 @@ export default function Hero() {
         </div>
       </div>
       <a className="hero-spot" ref={spotRef} href="#kenalan"><span>Itu saya, lagi ngoding</span></a>
-      <div className="hours">
-        <p className="hours-hint">Tahan layar untuk memutar hari</p>
-        <div className="hours-row" role="group" aria-label="Pilih waktu">
-          <i className="hours-knob" ref={knobRef} aria-hidden="true" />
-          {HOURS.map((label, index) => (
-            <button key={label} type="button" aria-pressed={hour === index} onClick={() => viewRef.current?.setTime(index)}>{label}</button>
-          ))}
-        </div>
-      </div>
+      <p className="hero-hint">Tahan layar untuk memutar planet</p>
     </section>
   );
 }

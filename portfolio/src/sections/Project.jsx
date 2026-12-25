@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import Stage from "../components/Stage.jsx";
+import Scene from "../film/Scene.jsx";
 
 export default function Project({ project, id }) {
   const [index, setIndex] = useState(0);
@@ -24,7 +24,7 @@ export default function Project({ project, id }) {
 
   return (
     <section id={id} tabIndex={-1} className={`panel project world-${project.world} ${project.side < 0 ? "mirrored" : ""}`}>
-      <Stage kind="world" options={options} className="world-stage" onView={(view) => { viewRef.current = view; view?.select(index); }} />
+      <Scene kind="world" options={options} onView={(view) => { viewRef.current = view; view?.select(index); }} />
       <div className="project-grid">
         <div className="project-copy">
           <p className="project-kind">{project.kind}</p>
@@ -39,6 +39,8 @@ export default function Project({ project, id }) {
           <div
             className="device-area"
             onPointerDown={(event) => {
+              // Di layar sentuh, geseran dipakai untuk pindah halaman.
+              if (event.pointerType === "touch" || event.button) return;
               event.currentTarget.setPointerCapture(event.pointerId);
               drag.current = event.clientX;
               viewRef.current?.hold();

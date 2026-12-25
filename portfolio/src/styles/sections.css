@@ -1,67 +1,55 @@
-/* Pembuka: warna tulisan ikut jamnya */
-.hero { height: 100svh; min-height: 560px; color: var(--jam-ink); --jam-ink: var(--cream); --focus: var(--jam-ink); background: #3a2464; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.hero:is([data-jam="fajar"], [data-jam="siang"], [data-jam="senja"]) { --jam-ink: var(--indigo); }
-.hero-stage picture, .hero-stage img { width: 100%; height: 100%; object-fit: cover; }
-.hero-copy { position: absolute; left: var(--side); top: 5svh; max-width: 60%; transition: color .8s; pointer-events: none; }
+/* Pembuka: fajar dilihat dari orbit */
+.hero { --paper: #0d0620; color: var(--cream); --focus: var(--cream); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hero-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s; }
+.hero[data-siap] .hero-poster img { opacity: 0; }
+.hero-copy { position: absolute; left: var(--side); top: 5svh; max-width: 60%; pointer-events: none; }
 .hero-copy .actions { pointer-events: auto; }
 .hero h1 { margin-left: -.035em; font-size: min(17.5vw, 38svh); line-height: .86; }
 .hero-word { display: block; }
 .hero-j { position: relative; }
-/* Titik huruf j adalah mataharinya: terbit saat fajar, tenggelam saat malam. */
+/* Titik huruf j adalah mataharinya: terbit bersamaan dengan yang di belakang. */
 .hero-j i { position: absolute; left: .2em; top: .268em; width: .24em; height: .24em; border-radius: 50%; background: var(--sun); transform: translateY(1.2em) scale(.4); opacity: 0; transition: transform 1.6s var(--ease), opacity .7s; }
-.hero[data-siap="ya"] .hero-j i, .hero:not([data-jam="subuh"]) .hero-j i { transform: none; opacity: 1; }
-.hero:is([data-jam="malam"], [data-jam="subuh"]) .hero-j i { background: #fffbe9; }
-.hero-text { max-width: 25em; margin: clamp(10px, 2svh, 22px) 0 clamp(16px, 2.6svh, 26px); font-size: clamp(1.0625rem, 1.5vw, 1.375rem); font-weight: 560; line-height: 1.4; }
-.hero-spot { position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; --focus: var(--cream); }
-.hero-spot span { position: absolute; bottom: calc(100% + 26px); right: 0; padding: 9px 15px; border-radius: 16px 16px 3px 16px; background: var(--cream); color: var(--indigo); font-size: .9375rem; font-weight: 620; white-space: nowrap; opacity: 0; transform: translateY(8px) scale(.9); transform-origin: 100% 100%; transition: opacity .25s, transform .4s var(--ease); }
+.hero[data-terbit] .hero-j i, [data-gl="gagal"] .hero-j i { transform: none; opacity: 1; }
+.hero-text { max-width: 22em; margin: clamp(10px, 2svh, 22px) 0 clamp(16px, 2.6svh, 26px); font-size: clamp(1.0625rem, 1.5vw, 1.375rem); font-weight: 560; line-height: 1.4; }
+.hero-spot { position: absolute; left: -99px; width: 72px; height: 72px; margin: -24px -36px; border-radius: 50%; --focus: var(--cream); }
+.hero-spot span { position: absolute; bottom: calc(100% + 4px); right: 14px; padding: 9px 15px; border-radius: 16px 16px 3px 16px; background: var(--cream); color: var(--indigo); font-size: .9375rem; font-weight: 620; white-space: nowrap; opacity: 0; transform: translateY(8px) scale(.9); transform-origin: 100% 100%; transition: opacity .25s, transform .4s var(--ease); }
 .hero-spot:is(:hover, :focus-visible) span { opacity: 1; transform: none; }
-.hours { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; justify-items: center; gap: 10px; }
-.hours-hint { padding: 3px 12px; border-radius: 99px; background: rgb(32 16 62 / 62%); color: var(--cream); font-size: .875rem; font-weight: 540; }
-.hours-row { --w: 84px; position: relative; display: flex; padding: 4px; border-radius: 99px; background: rgb(32 16 62 / 82%); color: var(--cream); --focus: var(--sun); }
-.hours-row button { position: relative; width: var(--w); min-height: 44px; border-radius: 99px; font-size: .9375rem; font-weight: 580; transition: color .25s; }
-.hours-row button[aria-pressed="true"] { color: var(--indigo); }
-/* Mataharinya menggeser sepanjang baris; dari malam ia kembali ke subuh. */
-.hours-knob { position: absolute; left: 4px; top: 4px; width: var(--w); height: 44px; border-radius: 99px; background: var(--sun); transform: translateX(calc(min(var(--jam, 0), 4 - max(0, var(--jam, 0) - 4) * 4) * var(--w))); transition: background-color .5s; }
-.hours-knob[data-bulan="ya"] { background: #e4e8ff; }
+.hero-hint { position: absolute; left: var(--side); bottom: max(26px, env(safe-area-inset-bottom)); padding: 6px 15px 7px; border-radius: 99px; background: rgb(21 10 36 / 74%); font-size: .9375rem; font-weight: 560; pointer-events: none; }
 
-/* Kenalan: tembok rumah dua warna, bayangan daun kelapa dari jendela */
-.meet { display: grid; align-items: center; color: #0c2b2a; --focus: #0c2b2a; background: linear-gradient(#8fd2c3 0 74%, #f7efdc 74% 74.7%, #2f8f86 74.7%); }
-.lanyard { position: absolute; inset: 0; }
-.lanyard-stage { touch-action: pan-y; }
-.lanyard-stage .stage-fallback { display: grid; place-items: center start; padding-left: 12%; opacity: 0; }
-.lanyard-stage[data-status="gagal"] .stage-fallback { opacity: 1; }
-.lanyard-photo { height: 60svh; width: auto; border-radius: 14px; background: linear-gradient(#33277a, #e0637c, #ffb65c); }
+/* Kenalan: kartu melayang di jendela stasiun */
+.meet { --paper: #f0dfcd; color: var(--indigo); --focus: var(--indigo); display: grid; align-items: center; }
+.lanyard, .lanyard-stage { position: absolute; inset: 0; }
+.lanyard-photo { position: absolute; left: 12%; top: 18%; height: 60%; width: auto; border-radius: 14px; background: linear-gradient(#33277a, #e0637c, #ffb65c); display: none; }
+[data-gl="gagal"] .lanyard-photo { display: block; }
 .lanyard-area { position: absolute; left: 7%; width: 36%; top: 0; height: calc(100% - 78px); pointer-events: none; }
-.lanyard .button { position: absolute; left: 25%; translate: -50% 0; bottom: 22px; }
-.lanyard:has(.stage[data-status="gagal"]) .button { display: none; }
-.meet-copy { position: relative; justify-self: end; width: min(48%, 44rem); margin-right: var(--side); padding: 96px 0; pointer-events: none; }
+.lanyard .button { position: absolute; left: 25%; translate: -50% 0; bottom: 18px; background: var(--indigo); color: var(--cream); }
+[data-gl="gagal"] :is(.lanyard .button, .hero-hint) { display: none; }
+.meet-copy { position: relative; justify-self: end; width: min(46%, 42rem); margin-right: var(--side); padding-top: 60px; pointer-events: none; }
 .meet-copy h2 { margin-bottom: .32em; }
-.meet-copy p { max-width: 31em; margin-top: 12px; font-size: clamp(1.0625rem, 1.45vw, 1.3125rem); font-weight: 500; }
-.meet-copy .meet-open { width: fit-content; margin-top: 26px; padding: 9px 18px; border-radius: 99px; background: #0c2b2a; color: #d9fff4; font-size: 1.0625rem; font-weight: 600; }
+.meet-copy p { max-width: 29em; margin-top: 12px; font-size: clamp(1.0625rem, 1.45vw, 1.3125rem); font-weight: 520; }
+.meet-copy .meet-open { width: fit-content; margin-top: 26px; padding: 9px 18px; border-radius: 99px; background: #ff7a2e; color: #230f45; font-size: 1.0625rem; font-weight: 660; }
 
-/* Karya */
-.project { background: var(--sky, var(--paper)); color: var(--ink); --focus: var(--cream); }
-.world-cafe { --paper: #8a3f24; --ink: #fff5eb; }
-.world-table { --paper: #1c120c; --ink: #faecdd; }
-.world-night { --paper: #1b1942; --ink: #f4f1ff; --sky: linear-gradient(#1b1942, #3a2f6d 45%, #6d4f8c); }
-.world-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--paper) 86%, transparent) 14%, color-mix(in srgb, var(--paper) 50%, transparent) 34%, transparent 52%); }
-.mirrored .world-stage::after { transform: scaleX(-1); }
-.project-grid { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px 32px; align-items: center; min-height: 100svh; padding: 84px var(--side) 28px; pointer-events: none; }
+/* Karya: satu planet per proyek */
+.project { color: var(--cream); --focus: var(--cream); }
+.world-cafe { --paper: #140805; }
+.world-table { --paper: #060a22; }
+.world-night { --paper: #0f0628; }
+.project-grid { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 7fr); gap: 24px 32px; align-items: center; height: 100%; padding: 84px var(--side) 28px; pointer-events: none; }
 .project-grid :is(a, button, .device-area) { pointer-events: auto; }
 .mirrored .project-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 .mirrored .project-copy { order: 2; }
 .project-kind { font-weight: 600; margin-bottom: 10px; }
-.project-line { max-width: 22em; margin: 22px 0 28px; font-size: clamp(1.125rem, 1.6vw, 1.4375rem); line-height: 1.4; font-weight: 480; }
-.project-show { display: grid; justify-items: center; gap: 12px; }
-.device-area { width: 100%; height: calc(100svh - 190px); min-height: 330px; max-height: 720px; touch-action: pan-y; cursor: grab; user-select: none; }
+.project-line { max-width: 20em; margin: 22px 0 28px; font-size: clamp(1.125rem, 1.6vw, 1.4375rem); line-height: 1.4; font-weight: 500; }
+.project-show { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 12px; height: 100%; }
+.device-area { width: 100%; height: 100%; min-height: 180px; cursor: grab; user-select: none; }
 .device-area:active { cursor: grabbing; }
 .device-area img { width: 100%; height: 100%; object-fit: contain; opacity: 0; }
-.project:has(.stage[data-status="gagal"]) .device-area img { opacity: 1; }
+[data-gl="gagal"] .device-area img { opacity: 1; }
 
 .detail { width: min(1180px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 28px; background: var(--cream); color: var(--indigo); --focus: var(--indigo); overflow: auto; overscroll-behavior: contain; }
-.detail::backdrop { background: rgb(20 10 40 / 72%); }
-.detail[open] { animation: gulung .55s var(--ease); }
-@keyframes gulung { from { opacity: 0; transform: perspective(1200px) translateY(60px) rotateX(-16deg) scale(.9); } }
+:is(.detail, .struk)::backdrop { background: rgb(14 6 32 / 74%); }
+.detail[open] { animation: dekat .5s var(--ease); }
+@keyframes dekat { from { opacity: 0; transform: translateY(40px) scale(.94); } }
 .detail-body { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; padding: clamp(24px, 4vw, 52px); }
 .detail h3 { font: 400 clamp(2.2rem, 4vw, 3.6rem)/1 var(--sign); margin-bottom: 18px; padding-right: 90px; }
 .detail li { padding: 12px 0; border-top: 1px solid rgb(42 22 80 / 20%); line-height: 1.45; }
@@ -71,86 +59,101 @@
 .detail-show img { border-radius: 14px; max-height: 66dvh; width: auto; }
 .detail .switcher { background: rgb(42 22 80 / 12%); color: var(--indigo); }
 .detail .switcher button[aria-pressed="true"] { background: var(--indigo); color: var(--cream); }
-.detail-close { position: absolute; z-index: 1; top: 18px; right: 18px; height: 44px; padding: 0 20px; border-radius: 99px; background: var(--indigo); color: var(--cream); font-weight: 640; }
+.detail-close { position: absolute; z-index: 2; top: 18px; right: 18px; height: 44px; padding: 0 20px; border-radius: 99px; background: var(--indigo); color: var(--cream); font-weight: 640; }
 
-/* Perjalanan: layang-layang senja */
-.career { color: var(--cream); --focus: var(--cream); background: #a03a62; }
-.career .fill-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(58 18 66 / 84%) 12%, rgb(58 18 66 / 62%) 34%, transparent 56%); }
-.career-grid { position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 24px; align-items: center; min-height: 100svh; padding: 92px var(--side) 36px; }
-.career-grid h2 { margin-bottom: 28px; font-size: clamp(2.7rem, 5vw, 5rem); }
-.career li { position: relative; padding: 13px 0 14px 34px; transition: transform .5s var(--ease); }
-.career li::before { content: ""; position: absolute; left: 0; top: 17px; width: 17px; height: 21px; background: var(--warna); outline: 0; clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); filter: brightness(1.25); transition: transform .5s var(--ease); }
+/* Perjalanan: empat planet jadi satu rasi */
+.career { --paper: #14072e; color: var(--cream); --focus: var(--cream); }
+.career-grid { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: center; height: 100%; padding: 84px var(--side) 28px; }
+.career-grid h2 { margin-bottom: clamp(12px, 3svh, 28px); font-size: clamp(2.4rem, min(4.8vw, 8.6svh), 5rem); }
+.career li { position: relative; padding: clamp(6px, 1.6svh, 13px) 0 clamp(6px, 1.6svh, 14px) 32px; transition: transform .5s var(--ease); }
+.career li::before { content: ""; position: absolute; left: 0; top: calc(clamp(6px, 1.6svh, 13px) + 5px); width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff, var(--warna) 46%); box-shadow: 0 0 12px var(--warna); transition: transform .5s var(--ease); }
+.career li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: calc(clamp(6px, 1.6svh, 13px) + 29px); bottom: calc(clamp(6px, 1.6svh, 13px) * -1 + 3px); border-left: 2px dotted rgb(255 246 230 / 55%); }
 .career li[data-active] { transform: translateX(8px); }
-.career li[data-active]::before { transform: scale(1.5) rotate(-14deg); }
+.career li[data-active]::before { transform: scale(1.4); }
 .career h3 { font-size: 1.3125rem; font-weight: 700; line-height: 1.25; }
-.career li p { font-weight: 540; }
+.career li p { font-weight: 560; }
 .career li p span { white-space: nowrap; }
-.career li .career-note { font-weight: 400; }
-.kite-area { height: calc(100svh - 250px); min-height: 320px; align-self: start; }
+.career li .career-note { font-weight: 440; }
+.rasi-area { height: 100%; min-height: 200px; }
 
-/* Kontak: malam di saung */
-.contact { display: grid; align-content: space-between; gap: 20px; padding: 88px var(--side) 22px; color: var(--cream); --focus: var(--sun); background: #0c1a4a; }
-.contact .fill-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 14 48 / 84%) 14%, rgb(8 14 48 / 58%) 38%, transparent 60%), linear-gradient(transparent 82%, rgb(8 14 48 / 72%)); }
-.contact-copy { position: relative; width: min(100%, 35rem); margin-block: auto; }
-.contact-copy > p { margin-top: 14px; font-size: 1.125rem; }
-.contact fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+/* Kontak: sisi malam, antena menyala */
+.contact { --paper: #07041a; display: grid; align-content: space-between; gap: 14px; padding: 84px var(--side) 14px; color: var(--cream); --focus: var(--sun); }
+.contact-copy { position: relative; width: min(100%, 34rem); margin-block: auto; }
+.contact-copy > p { margin-top: 12px; font-size: 1.125rem; font-weight: 500; }
+.contact fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .contact legend { padding: 0 0 8px; font-weight: 640; }
 .need { position: relative; cursor: pointer; }
 .need input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.need span { display: block; padding: 9px 18px 10px; border-radius: 18px; background: rgb(255 255 255 / 15%); font-weight: 620; line-height: 1.3; transition: background-color .2s, color .2s, transform .35s var(--ease); }
+.need span { display: block; padding: 9px 18px 10px; border-radius: 18px; background: rgb(74 58 140 / 78%); font-weight: 620; line-height: 1.3; transition: background-color .2s, color .2s, transform .35s var(--ease); }
 .need small { display: block; font-size: .875rem; font-weight: 440; }
-.need:hover span { background: rgb(255 255 255 / 24%); }
+.need:hover span { background: rgb(98 78 172 / 88%); }
 .need input:checked + span { background: var(--sun); color: var(--indigo); transform: rotate(-1.5deg); }
 .need input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
-.note { display: block; margin: 18px 0 16px; font-weight: 640; }
-.note textarea { display: block; width: 100%; margin-top: 8px; padding: 13px 16px; border: 0; border-radius: 18px; background: var(--cream); color: var(--indigo); font-size: 1rem; font-weight: 400; resize: vertical; }
+.note { display: block; margin: 16px 0 14px; font-weight: 640; }
+.note textarea { display: block; width: 100%; margin-top: 8px; padding: 13px 16px; border: 0; border-radius: 18px; background: var(--cream); color: var(--indigo); font-size: 1rem; font-weight: 400; resize: none; touch-action: pan-y; }
 .note textarea::placeholder { color: #6a5a86; opacity: 1; }
 .contact .contact-mail { font-size: 1rem; font-weight: 560; overflow-wrap: anywhere; user-select: all; }
-.contact footer { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 28px; }
+.contact footer { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 28px; }
 .contact footer ul { display: flex; gap: 22px; }
 .contact footer a { display: flex; align-items: center; min-height: 44px; font-weight: 620; }
 .contact small { font-size: .875rem; }
+/* Kaki halaman menumpang di atas batu asteroid dan lampu kota. */
+.contact footer > * { padding: 0 16px; border-radius: 99px; background: rgb(7 4 26 / 72%); }
+.contact footer small { padding-block: 8px; }
 
 @media (max-width: 820px), (max-aspect-ratio: 9/10) {
   .hero-copy { max-width: none; right: var(--side); top: 84px; }
   .hero h1 { font-size: min(31vw, 24svh); }
-  .hours-row { --w: min(17.6vw, 92px); }
-  .hours-row button { font-size: .875rem; }
+  .hero-hint { left: 50%; translate: -50%; white-space: nowrap; }
 
-  .meet { align-items: end; background: linear-gradient(#8fd2c3 0 57%, #f7efdc 57% 57.7%, #2f8f86 57.7%); color: #fff; }
-  .lanyard { inset: 0 0 auto; height: 100%; }
-  .lanyard-area { left: 0; width: 100%; height: 57svh; }
-  .lanyard .button { left: auto; right: var(--side); translate: none; top: 82px; bottom: auto; }
-  .lanyard-stage .stage-fallback { place-items: start center; padding: 90px 0 0; }
-  .lanyard-photo { height: 44svh; }
-  .meet-copy { width: auto; margin: 0; padding: calc(57svh + 26px) var(--side) 34px; background: linear-gradient(transparent 57svh, #1b6d66 57svh); justify-self: stretch; }
-  .meet-copy .meet-open { margin-top: 18px; padding-inline: 16px; font-size: .9375rem; }
-  .meet-copy h2 { font-size: clamp(2.5rem, 11.5vw, 4rem); }
+  .meet { align-items: end; }
+  .lanyard-area { left: 0; width: 100%; height: 53%; }
+  .lanyard .button { left: auto; right: var(--side); translate: none; bottom: max(20px, env(safe-area-inset-bottom)); }
+  .lanyard-photo { left: 50%; translate: -50%; top: 90px; height: 42%; }
+  .meet-copy { justify-self: stretch; width: auto; margin: 0; padding: 0 var(--side) calc(max(20px, env(safe-area-inset-bottom)) + 66px); }
+  .meet-copy .meet-open { margin-top: 14px; padding: 7px 14px; font-size: .9375rem; }
+  .meet-copy h2 { font-size: clamp(2.2rem, 10.6vw, 4rem); margin-bottom: 8px; }
+  .meet-copy p { margin-top: 8px; font-size: 1rem; line-height: 1.45; }
 
-  .project-grid, .mirrored .project-grid { grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 14px; padding: 78px var(--side) 28px; }
+  .project-grid, .mirrored .project-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; padding: 74px var(--side) max(24px, env(safe-area-inset-bottom)); }
   .project-show { order: -1; }
   .mirrored .project-copy { order: 0; }
   .project .switcher { width: 100%; }
-  .project .switcher button { flex: 1; justify-content: center; padding: 0 2vw; font-size: .84rem; }
-  .device-area { height: 45svh; min-height: 280px; }
+  .project .switcher button { flex: 1; justify-content: center; padding: 0 2vw; font-size: .875rem; }
   .project-line { margin: 12px 0 18px; }
   .project-kind { margin-bottom: 4px; }
-  .world-stage::after, .mirrored .world-stage::after { transform: none; background: linear-gradient(transparent 48%, color-mix(in srgb, var(--paper) 92%, transparent) 68%); }
   .detail-body { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .detail-show { order: -1; padding-top: 48px; }
   .detail-show img { max-height: 46dvh; }
   .detail h3 { padding-right: 0; }
 
-  .career .fill-stage::after { background: linear-gradient(transparent 30%, rgb(58 18 66 / 90%) 50%); }
-  .career-grid { grid-template-columns: minmax(0, 1fr); align-content: end; padding: 78px var(--side) 28px; }
-  .career-grid h2 { font-size: clamp(2.4rem, 10.5vw, 4rem); margin-bottom: 12px; }
-  .career li { padding-block: 8px; }
-  .career h3 { font-size: 1.125rem; }
-  .career li p { font-size: 1rem; line-height: 1.4; }
-  .kite-area { order: -1; height: 36svh; min-height: 230px; }
+  .career-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 12px; padding: 74px var(--side) max(22px, env(safe-area-inset-bottom)); }
+  .career-grid h2 { font-size: clamp(2rem, 8.6vw, 4rem); margin-bottom: 8px; }
+  .career li { padding-block: 7px; }
+  .career li::before { top: 11px; }
+  .career li:not(:last-child)::after { top: 34px; bottom: -4px; }
+  .career h3 { font-size: 1.0625rem; }
+  .career li p { font-size: .9375rem; line-height: 1.38; }
+  .rasi-area { order: -1; margin-inline: calc(var(--side) * -.6); min-height: 150px; }
 
-  .contact { gap: 30px; }
-  .contact-copy { width: auto; margin-block: 36svh 0; }
-  .contact .fill-stage { bottom: auto; height: 100svh; }
-  .contact .fill-stage::after { background: linear-gradient(transparent 26%, rgb(12 26 74 / 88%) 46%, #0c1a4a 98%); }
+  .contact { padding-top: max(78px, min(40svh, 100svh - 505px)); padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 10px; }
+  .contact-copy { width: auto; margin-block: 0; }
+  .contact-copy > p { margin-top: 6px; font-size: 1rem; }
+  .contact h2 { font-size: clamp(2.2rem, 10.6vw, 4rem); }
+  .contact fieldset { display: grid; gap: 6px; margin-top: 12px; }
+  .contact legend { padding-bottom: 6px; }
+  .need span { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding-block: 4px; }
+  .note { margin: 8px 0; }
+  .note span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .note textarea { height: 50px; margin: 0; }
+  .contact .actions { flex-wrap: nowrap; }
+  .contact .button { flex: 1; min-height: 48px; padding-inline: 10px; }
+  .contact .contact-mail { display: none; }
+  .contact footer { justify-content: center; gap: 2px; text-align: center; }
+  .contact footer small { padding-block: 3px 4px; }
+}
+@media (max-height: 700px) and (min-width: 821px) {
+  .contact-copy > p { margin-top: 6px; }
+  .contact fieldset { margin-top: 10px; }
+  .note { margin: 10px 0; }
 }

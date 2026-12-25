@@ -9,19 +9,16 @@ export const SITE = {
   ],
 };
 
-/*
- * Urutan panel di halaman. `words` muncul di kiri dan kanan gulungan, `backdrop` warna di belakangnya,
- * `tone` warna tulisannya.
- */
-export const PANELS = [
-  { id: "profil", words: ["Selamat", "pagi"], backdrop: "#f6b58d", tone: "gelap" },
-  { id: "kenalan", words: ["Kenalan", "dulu"], backdrop: "#bfe3d6", tone: "gelap" },
-  { id: "proyek", words: ["Karya", "satu"], backdrop: "#f3a26d", tone: "gelap" },
-  { id: "proyek-2", words: ["Karya", "dua"], backdrop: "#ffd08a", tone: "gelap" },
-  { id: "proyek-3", words: ["Karya", "tiga"], backdrop: "#b9b1f0", tone: "gelap" },
-  { id: "jurnal", words: ["Coba", "sendiri"], backdrop: "#ffe0a0", tone: "gelap" },
-  { id: "riwayat", words: ["Sejauh", "ini"], backdrop: "#ff9d84", tone: "gelap" },
-  { id: "kontak", words: ["Ngobrol,", "yuk"], backdrop: "#17265c", tone: "terang" },
+// Urutan bingkai di strip film. `label` tercetak di tepi filmnya.
+export const PAGES = [
+  { id: "profil", label: "Fajar" },
+  { id: "kenalan", label: "Kenalan" },
+  { id: "proyek", label: "Dailybrew" },
+  { id: "proyek-2", label: "Dailybrew Customer" },
+  { id: "proyek-3", label: "NEXUS" },
+  { id: "jurnal", label: "Coba sendiri" },
+  { id: "riwayat", label: "Perjalanan" },
+  { id: "kontak", label: "Kontak" },
 ];
 
 export const MENU_LINKS = [

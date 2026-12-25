@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { MENU_LINKS, SITE } from "../data/site.js";
 
-export default function Nav({ current }) {
+export default function Nav({ current, onStep, first, last }) {
   const dialogRef = useRef(null);
   const links = (onClick) => MENU_LINKS.map((link) => (
     <li key={link.id}>
@@ -10,6 +10,7 @@ export default function Nav({ current }) {
   ));
   const close = () => dialogRef.current.close();
   return (
+    <>
     <header className="nav" data-home={current === "profil" || undefined}>
       <a className="nav-name" href="#profil">Fajar</a>
       <nav aria-label="Bagian halaman"><ul>{links()}</ul></nav>
@@ -22,5 +23,8 @@ export default function Nav({ current }) {
         <a className="nav-cv" href={SITE.cv} download>Unduh CV</a>
       </dialog>
     </header>
+    <button type="button" className="step step-prev" onClick={() => onStep(-1)} disabled={first} aria-label="Halaman sebelumnya"><i aria-hidden="true" /></button>
+    <button type="button" className="step step-next" onClick={() => onStep(1)} disabled={last} aria-label="Halaman berikutnya"><i aria-hidden="true" /></button>
+    </>
   );
 }

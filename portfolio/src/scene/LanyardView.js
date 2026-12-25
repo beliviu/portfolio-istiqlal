@@ -1,12 +1,13 @@
 import {
   BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh,
-  MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster,
-  RepeatWrapping, Scene, ShadowMaterial, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3,
+  MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Plane, Quaternion, Raycaster,
+  RepeatWrapping, Scene, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { QR } from "../data/qr.js";
-import { frond } from "./sawah/props.js";
-import { addLights, canvasTexture, clamp, disposeScene, FONT, FONT_SIGN, PALETTE } from "./shared.js";
+import { Backdrop } from "./space/backdrop.js";
+import { porthole } from "./space/station.js";
+import { addLights, canvasTexture, clamp, disposeScene, FONT, FONT_SIGN } from "./shared.js";
 
 /*
  * Kartu pegawai di tali lanyard. Tali memakai simulasi verlet: titik-titik yang saling terikat jarak,
@@ -18,6 +19,7 @@ const CARD = { width: 2.3, height: 3.45, gap: 0.42, thick: 0.05, radius: 0.14 };
 const TAIL = CARD.gap + CARD.height;
 const PEG = new Vector3(0, 3.72, 0.42);
 const WALL = -0.12;
+const HOLE = { x: 0, y: -1.25, radius: 2.95 };
 const STEP = 1 / 120;
 
 function cardShape() {
@@ -186,25 +188,13 @@ export class LanyardView {
     this.anchor = ".lanyard-area";
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(24, 1, 1, 60);
-    this.light = addLights(this.scene, { position: [-4.5, 6.5, 9], bounds: 11, mapSize: 2048 });
-    this.wall = new Mesh(new PlaneGeometry(60, 40), new ShadowMaterial({ color: "#04120c", opacity: 0.4 }));
-    this.wall.position.z = WALL;
-    this.wall.receiveShadow = true;
-
-    // Pelepah kelapa di luar jendela: tidak terlihat, tapi bayangannya jatuh di dinding.
-    const shade = new MeshStandardMaterial({ side: DoubleSide, colorWrite: false, depthWrite: false });
-    this.fronds = [[-7.4, 4.6, 3.4, 0.1, -0.2, 2.1], [-6.2, 6.8, 3.6, 0.3, -0.75, 2.3], [9.6, 5.6, 3.2, 3.0, 0.25, 2.5], [8.4, 7.4, 3.6, 2.7, 0.85, 2.2]].map(([x, y, z, turn, tilt, size]) => {
-      const leaf = new Mesh(frond(), shade);
-      leaf.position.set(x, y, z);
-      leaf.rotation.set(1.1, 0, tilt);
-      if (turn > 1) leaf.rotation.y = Math.PI;
-      leaf.scale.setScalar(size);
-      leaf.castShadow = true;
-      leaf.frustumCulled = false;
-      leaf.userData = { tilt, x: leaf.rotation.x };
-      this.scene.add(leaf);
-      return leaf;
+    addLights(this.scene, { position: [-4.5, 6.5, 9], bounds: 9, mapSize: 1024 })({ sun: 2.1, sky: 1.05, env: 0.34 });
+    this.wall = porthole({ z: WALL, center: HOLE, radius: HOLE.radius });
+    this.backdrop = new Backdrop({
+      kind: 0, lod: -0.3, spin: 1.1, deep: ["#0a0722"], nebA: ["#4a37b4", 0.42], nebB: ["#d65a96", 0.22], air: ["#4a9dff", 1], dusk: ["#ff8a4a", 1.2], sunCol: ["#fff4e4", 1.6],
     });
+    this.backdrop.uniforms.u_sunDir.value.set(-0.72, 0.5, 0.2).normalize();
+    this.scene.add(this.backdrop.mesh);
 
     const metal = new MeshStandardMaterial({ color: "#d9dedb", roughness: 0.24, metalness: 0.9 });
     this.metal = metal;
@@ -253,10 +243,13 @@ export class LanyardView {
     this.scene.add(this.wall, peg, stop, loop, ...this.straps.map((strap) => strap.mesh), this.clip, this.card);
 
     const image = new Image();
+    this.clock = 0;
+    this.span = 10;
     image.onload = () => {
       const old = front.material.map;
       front.material.map = canvasTexture(W, H, (context) => paintFront(context, image));
       old.dispose();
+      this.upload?.(front.material.map);
       this.wake?.();
     };
     image.src = photo;
@@ -283,12 +276,6 @@ export class LanyardView {
     this.turn = new Quaternion();
   }
 
-  setTheme(theme) {
-    const palette = PALETTE[theme];
-    this.light({ ...palette, sun: theme === "gelap" ? 1.6 : 2, sky: theme === "gelap" ? 0.65 : 0.85, env: 0.32 });
-    this.wall.material.opacity = theme === "gelap" ? 0.6 : 0.42;
-  }
-
   resize(width, height, anchor) {
     const box = anchor ?? { x: 0, y: 0, width, height };
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * 2;
@@ -301,6 +288,12 @@ export class LanyardView {
     this.camera.position.set(0, 0.1, distance);
     this.camera.lookAt(0, 0.1, 0);
     this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.span = width / scale;
+    // Planet mengintip dari bawah jendela, ukurannya mengikuti jendelanya.
+    const at = new Vector3(HOLE.x, HOLE.y, WALL).project(this.camera);
+    const hole = HOLE.radius * scale;
+    this.backdrop.place(this.camera, height, at.x / 2 + 0.5 + (hole * 0.5) / width, 0.5 - at.y / 2 + (hole * 1.45) / height, hole * 1.75);
   }
 
   project(x, y, into) {
@@ -340,7 +333,7 @@ export class LanyardView {
   }
 
   simulate(calm) {
-    const drag = calm ? 0.96 : 0.9935;
+    const drag = calm ? 0.96 : 0.994;
     this.points.forEach((point, index) => {
       if (index === 0) return;
       const { now, before } = point;
@@ -349,8 +342,9 @@ export class LanyardView {
       const vz = (now.z - before.z) * drag;
       before.copy(now);
       now.x += vx;
-      now.y += vy - 26 * STEP * STEP;
-      now.z += vz + (PEG.z - now.z) * 5 * STEP * STEP;
+      now.y += vy - (3.4 + Math.sin(this.clock * 0.6) * 1.6) * STEP * STEP;
+      now.x += Math.sin(this.clock * 0.5 + index * 0.3) * 0.42 * STEP * STEP;
+      now.z += vz + ((PEG.z - now.z) * 3 + Math.sin(this.clock * 0.43 + index * 0.25) * 0.5) * STEP * STEP;
     });
 
     if (this.grabbed) {
@@ -385,28 +379,27 @@ export class LanyardView {
       this.points[i].now.z = Math.max(this.points[i].now.z, WALL + 0.24);
     }
 
-    const goal = this.flipped ? Math.PI : 0;
-    this.yawSpeed += ((goal - this.yaw) * 34 - this.yawSpeed * (calm ? 14 : 3.4)) * STEP;
+    const goal = (this.flipped ? Math.PI : 0) + (calm ? 0 : Math.sin(this.clock * 0.37) * 0.2);
+    this.yawSpeed += ((goal - this.yaw) * (calm ? 34 : 13) - this.yawSpeed * (calm ? 14 : 2.6)) * STEP;
     this.yaw += this.yawSpeed * STEP;
   }
 
-  update({ step, time, calm, pointer, travel }) {
-    this.fronds.forEach((leaf, index) => {
-      const sway = calm ? 0 : Math.sin(time * 0.8 + index * 1.7) * 0.05 + Math.sin(time * 1.9 + index) * 0.02;
-      leaf.rotation.z = leaf.userData.tilt + sway;
-      leaf.rotation.x = leaf.userData.x + sway * 1.4;
-    });
-    if (!this.started && (travel > 0.3 || calm)) {
+  update({ step, time, calm, pointer, here, pan }) {
+    this.clock = calm ? 0 : time % 3600;
+    this.backdrop.uniforms.u_time.value = this.clock;
+    this.backdrop.uniforms.u_spin.value = 1.1 - this.clock * 0.006;
+    this.camera.position.x = -pan * this.span * 0.12;
+    if (!this.started && ((here && Math.abs(pan) < 0.5) || calm)) {
       this.started = true;
       if (!calm) {
-        // Kartu dijatuhkan dari atas, lalu tali menahannya.
+        // Kartu masuk melayang dari samping, lalu ditahan talinya.
         this.points.forEach((point, index) => {
           if (!index) return;
-          point.now.set(PEG.x + index * 0.07, PEG.y + 2.2 - index * 0.06 - (index > LINKS ? TAIL : 0), PEG.z + 0.1);
+          point.now.set(PEG.x + Math.sin(index * 0.42) * 1.1, PEG.y - index * 0.24 - (index > LINKS ? TAIL * 0.8 : 0), PEG.z + 0.15);
           point.before.copy(point.now);
-          point.before.x -= 0.012;
+          point.before.x += 0.011;
         });
-        this.yaw = -2.4;
+        this.yaw = -2.2;
       }
     }
 
@@ -457,5 +450,5 @@ export class LanyardView {
     this.straps.forEach((strap) => strap.update(curve, new Vector3(1, 0, 0), new Vector3(0, 0, 1)));
   }
 
-  dispose() { disposeScene(this.scene); }
+  dispose() { this.backdrop.dispose(); disposeScene(this.scene); }
 }

@@ -1,12 +1,6 @@
 import {
-  CanvasTexture, Color, DirectionalLight, HemisphereLight, Mesh, PlaneGeometry, ShadowMaterial,
-  Shape, ShapeGeometry, SRGBColorSpace,
+  CanvasTexture, DirectionalLight, HemisphereLight, Shape, ShapeGeometry, SRGBColorSpace,
 } from "three";
-
-export const PALETTE = {
-  terang: { key: "#f4f6f1", keyLow: "#dfe4db", glyph: "#55635a", debit: "#1c3fd0", kredit: "#dc3420", metal: "#dfe3dd", dark: "#1a211d", shadow: 0.3, sun: 2.5, sky: 1.15, env: 0.35 },
-  gelap: { key: "#27312c", keyLow: "#1a221e", glyph: "#8fa197", debit: "#3f63f5", kredit: "#ef4a33", metal: "#4a554f", dark: "#46544c", shadow: 0.62, sun: 2.2, sky: 0.55, env: 0.3 },
-};
 
 export const FONT = '"Archivo Variable", system-ui, sans-serif';
 export const FONT_SIGN = '"Shrikhand", Georgia, serif';
@@ -32,16 +26,6 @@ export function addLights(scene, { position, bounds, mapSize = 2048 }) {
     sun.intensity = palette.sun;
     scene.environmentIntensity = palette.env;
   };
-}
-
-export function addGround(scene, y, size = 80) {
-  const material = new ShadowMaterial({ color: "#0c1a14", opacity: 0.3 });
-  const ground = new Mesh(new PlaneGeometry(size, size), material);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = y;
-  ground.receiveShadow = true;
-  scene.add(ground);
-  return ground;
 }
 
 export function roundedPlane(width, height, radius) {
@@ -88,5 +72,3 @@ export function disposeScene(scene) {
     if (object.isInstancedMesh) object.dispose();
   });
 }
-
-export const color = (value) => new Color(value);
