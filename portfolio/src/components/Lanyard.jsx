@@ -11,7 +11,6 @@ export default function Lanyard() {
   const side = flipped ? "belakang" : "depan";
 
   const locate = (event) => {
-    // Canvas lebih lebar dari kotaknya supaya kartu bebas berayun.
     const rect = event.currentTarget.querySelector("canvas").getBoundingClientRect();
     return [((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2];
   };
@@ -32,7 +31,7 @@ export default function Lanyard() {
       <Stage
         kind="lanyard"
         options={OPTIONS}
-        className="lanyard-stage"
+        className="fill-stage lanyard-stage"
         onView={(view) => { viewRef.current = view; if (view && flipped) view.flip(); }}
         onPointerDown={(event) => {
           if (!viewRef.current?.grab(...locate(event))) return;
@@ -48,7 +47,8 @@ export default function Lanyard() {
       >
         <img className="lanyard-photo" src="/images/fajar.webp" alt="Foto Muhammad Istiqlal Fajar Sya'bani" width="760" height="1034" loading="lazy" />
       </Stage>
-      <button type="button" className="key" onClick={flip} data-cell="B8" data-fx={`=KARTU("${side}")`}>
+      <div className="lanyard-area" aria-hidden="true" />
+      <button type="button" className="button button-quiet" onClick={flip}>
         Balik kartu<span className="sr-only">, sekarang sisi {side}</span>
       </button>
     </div>

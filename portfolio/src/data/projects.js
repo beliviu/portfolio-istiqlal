@@ -3,6 +3,7 @@ export const projects = [
     id: "dailybrew",
     name: "Dailybrew",
     kind: "Platform kafe",
+    line: "Kasir, dapur, stok, dan pembukuan kafe dalam satu sistem.",
     summary: "Kasir, dapur, stok, dan pembukuan kafe dalam satu sistem. Owner melihat laporan, staff mengurus pesanan, dan jurnalnya terisi sendiri.",
     points: [
       "Jurnal double-entry otomatis dari pesanan, pembayaran, dan stok. Semua laporan dihitung dari jurnal.",
@@ -25,6 +26,7 @@ export const projects = [
     id: "dailybrew-app",
     name: "Dailybrew Customer",
     kind: "Aplikasi mobile",
+    line: "Scan QR di meja, pesan, lalu pantau sampai siap.",
     summary: "Aplikasi pelanggan untuk Dailybrew. Scan QR di meja, pilih menu, lalu pantau pesanan sampai siap.",
     points: [
       "Tamu bisa pesan dari QR meja tanpa membuat akun.",
@@ -47,6 +49,7 @@ export const projects = [
     id: "nexus",
     name: "NEXUS",
     kind: "Produktivitas pribadi",
+    line: "Tugas, jadwal, kebiasaan, dan catatan kuliah di satu ruang.",
     summary: "Satu ruang untuk tugas, jadwal, kebiasaan, keuangan pribadi, dan catatan kuliah, dengan suasana yang mengikuti jam.",
     points: [
       "Tulis satu kalimat, NEXUS memecahnya jadi tugas, jadwal, atau pengeluaran untuk diperiksa dulu.",
@@ -66,17 +69,3 @@ export const projects = [
     ],
   },
 ];
-
-export const pivot = {
-  columns: ["Dailybrew", "Customer", "NEXUS", "Situs ini"],
-  rows: [
-    { skill: "React", side: "debit", used: [1, 1, 1, 1] },
-    { skill: "React Native", side: "debit", used: [0, 1, 0, 0] },
-    { skill: "Supabase & PostgreSQL", side: "debit", used: [1, 1, 1, 0] },
-    { skill: "Three.js", side: "debit", used: [0, 0, 1, 1] },
-    { skill: "Pembukuan double-entry", side: "kredit", used: [1, 0, 0, 1] },
-    { skill: "HPP & persediaan", side: "kredit", used: [1, 0, 0, 1] },
-    { skill: "Pajak penjualan", side: "kredit", used: [1, 0, 0, 1] },
-    { skill: "Arus uang pribadi", side: "kredit", used: [0, 0, 1, 0] },
-  ],
-};

@@ -9,6 +9,7 @@ export const PALETTE = {
 };
 
 export const FONT = '"Archivo Variable", system-ui, sans-serif';
+export const FONT_SIGN = '"Shrikhand", Georgia, serif';
 export const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 export const smooth = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
 export const damp = (from, to, rate, step) => from + (to - from) * (1 - Math.exp(-rate * step));

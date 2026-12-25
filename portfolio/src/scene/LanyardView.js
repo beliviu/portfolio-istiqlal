@@ -5,7 +5,8 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { QR } from "../data/qr.js";
-import { addLights, canvasTexture, clamp, disposeScene, FONT, PALETTE } from "./shared.js";
+import { frond } from "./sawah/props.js";
+import { addLights, canvasTexture, clamp, disposeScene, FONT, FONT_SIGN, PALETTE } from "./shared.js";
 
 /*
  * Kartu pegawai di tali lanyard. Tali memakai simulasi verlet: titik-titik yang saling terikat jarak,
@@ -61,69 +62,64 @@ function spaced(context, text, x, y, font, color) {
   context.fillText(text, x, y);
 }
 
-function paintFront(context, photo) {
-  context.fillStyle = "#fbfbf8";
-  context.fillRect(0, 0, W, H);
-  context.fillStyle = "#1c3fd0";
-  context.fillRect(0, 0, W, 250);
-  context.fillStyle = "#ffffff";
-  context.fillRect(70, 148, 92, 22);
-  context.fillRect(70, 184, 92, 22);
-  spaced(context, "Kode = Akuntansi", 188, 200, `700 54px ${FONT}`, "#ffffff");
+function dawn(context, height) {
+  const sky = context.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, "#33277a");
+  sky.addColorStop(0.5, "#e0637c");
+  sky.addColorStop(1, "#ffb65c");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, W, height);
+}
 
-  context.fillStyle = "#d3301d";
-  context.fillRect(70, 310, W - 140, 760);
+function paintFront(context, photo) {
+  context.fillStyle = "#fff8ec";
+  context.fillRect(0, 0, W, H);
+  // Foto berdiri di depan langit subuh, dengan matahari tepat di belakang kepala.
+  dawn(context, 1060);
+  context.fillStyle = "#ffe2a0";
+  context.beginPath();
+  context.arc(W / 2, 560, 370, 0, 7);
+  context.fill();
   if (photo) {
-    const width = 720;
+    const width = 730;
     const height = width * (photo.height / photo.width);
     context.save();
     context.beginPath();
-    context.rect(70, 310, W - 140, 760);
+    context.rect(0, 0, W, 1060);
     context.clip();
-    context.drawImage(photo, (W - width) / 2, 330, width, height);
+    context.drawImage(photo, (W - width) / 2, 190, width, height);
     context.restore();
   }
-  context.fontStretch = "expanded";
-  spaced(context, "Fajar Sya'bani", 66, 1200, `800 116px ${FONT}`, "#121a16");
-  context.fontStretch = "normal";
-  spaced(context, "Programmer, mahasiswa akuntansi", 70, 1284, `600 53px ${FONT}`, "#2f3a34");
-  // Baris sel di bawah: "=" yang sama dengan halaman depan.
-  for (let i = 0; i < 14; i += 1) {
-    context.fillStyle = i < 7 ? "#1c3fd0" : "#d3301d";
-    context.beginPath();
-    context.roundRect(70 + i * 63.5, 1370, 54, 74, 12);
-    context.fill();
-  }
+  spaced(context, "Fajar", 64, 1270, `228px ${FONT_SIGN}`, "#2a1650");
+  spaced(context, "Muhammad Istiqlal Fajar Sya'bani", 72, 1366, `650 49px ${FONT}`, "#2a1650");
+  spaced(context, "Programmer, mahasiswa akuntansi", 72, 1438, `500 49px ${FONT}`, "#5b4a78");
 }
 
 function paintBack(context) {
-  context.fillStyle = "#1733b4";
+  context.fillStyle = "#2a1650";
   context.fillRect(0, 0, W, H);
-  spaced(context, "Terbuka untuk", 70, 330, `500 58px ${FONT}`, "#d4dcff");
-  context.fontStretch = "expanded";
-  spaced(context, "Freelance &", 66, 446, `800 112px ${FONT}`, "#ffffff");
-  spaced(context, "paruh waktu", 66, 562, `800 112px ${FONT}`, "#ffffff");
-  context.fontStretch = "normal";
+  spaced(context, "Freelance?", 64, 400, `158px ${FONT_SIGN}`, "#ffc25e");
+  spaced(context, "Paruh waktu? Boleh.", 72, 500, `600 70px ${FONT}`, "#fff3e0");
 
   const modules = QR.profil;
-  const size = 560;
+  const size = 600;
   const cell = size / (modules.length + 6);
   context.fillStyle = "#ffffff";
   context.beginPath();
-  context.roundRect(70, 660, size, size, 26);
+  context.roundRect(72, 610, size, size, 26);
   context.fill();
-  context.fillStyle = "#121a16";
+  context.fillStyle = "#2a1650";
   modules.forEach((row, y) => [...row].forEach((bit, x) => {
-    if (bit === "1") context.fillRect(70 + (x + 3) * cell, 660 + (y + 3) * cell, cell + 0.6, cell + 0.6);
+    if (bit === "1") context.fillRect(72 + (x + 3) * cell, 610 + (y + 3) * cell, cell + 0.6, cell + 0.6);
   }));
-  spaced(context, "github.com/beliviu", 70, 1300, `650 58px ${FONT}`, "#ffffff");
-  spaced(context, "Universitas Tazkia, S1 Akuntansi", 70, 1384, `500 46px ${FONT}`, "#d4dcff");
-  spaced(context, "SMKN 1 Cibinong, RPL", 70, 1444, `500 46px ${FONT}`, "#d4dcff");
+  spaced(context, "github.com/beliviu", 72, 1310, `650 58px ${FONT}`, "#fff3e0");
+  spaced(context, "Universitas Tazkia, S1 Akuntansi", 72, 1394, `500 46px ${FONT}`, "#cdbdf0");
+  spaced(context, "SMKN 1 Cibinong, RPL", 72, 1454, `500 46px ${FONT}`, "#cdbdf0");
 }
 
 function strapTexture() {
   const texture = canvasTexture(128, 1024, (context, width, height) => {
-    context.fillStyle = "#dc3420";
+    context.fillStyle = "#e23d2b";
     context.fillRect(0, 0, width, height);
     context.fillStyle = "rgb(0 0 0 / 16%)";
     context.fillRect(0, 0, 9, height);
@@ -133,10 +129,9 @@ function strapTexture() {
     context.rotate(Math.PI / 2);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = `750 62px ${FONT}`;
-    context.fillStyle = "#ffffff";
-    context.fillText("debit = kredit", -height / 4, 4);
-    context.fillText("debit = kredit", height / 4, 4);
+    context.font = `76px ${FONT_SIGN}`;
+    context.fillStyle = "#ffd98f";
+    for (let i = -1.5; i < 2; i += 1) context.fillText("fajar", (i * height) / 4, 4);
   });
   texture.wrapT = RepeatWrapping;
   return texture;
@@ -188,12 +183,28 @@ class Strap {
 
 export class LanyardView {
   constructor({ photo }) {
+    this.anchor = ".lanyard-area";
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(24, 1, 1, 60);
-    this.light = addLights(this.scene, { position: [-4.5, 6.5, 9], bounds: 6.5, mapSize: 1024 });
-    this.wall = new Mesh(new PlaneGeometry(30, 30), new ShadowMaterial({ color: "#04120c", opacity: 0.4 }));
+    this.light = addLights(this.scene, { position: [-4.5, 6.5, 9], bounds: 11, mapSize: 2048 });
+    this.wall = new Mesh(new PlaneGeometry(60, 40), new ShadowMaterial({ color: "#04120c", opacity: 0.4 }));
     this.wall.position.z = WALL;
     this.wall.receiveShadow = true;
+
+    // Pelepah kelapa di luar jendela: tidak terlihat, tapi bayangannya jatuh di dinding.
+    const shade = new MeshStandardMaterial({ side: DoubleSide, colorWrite: false, depthWrite: false });
+    this.fronds = [[-7.4, 4.6, 3.4, 0.1, -0.2, 2.1], [-6.2, 6.8, 3.6, 0.3, -0.75, 2.3], [9.6, 5.6, 3.2, 3.0, 0.25, 2.5], [8.4, 7.4, 3.6, 2.7, 0.85, 2.2]].map(([x, y, z, turn, tilt, size]) => {
+      const leaf = new Mesh(frond(), shade);
+      leaf.position.set(x, y, z);
+      leaf.rotation.set(1.1, 0, tilt);
+      if (turn > 1) leaf.rotation.y = Math.PI;
+      leaf.scale.setScalar(size);
+      leaf.castShadow = true;
+      leaf.frustumCulled = false;
+      leaf.userData = { tilt, x: leaf.rotation.x };
+      this.scene.add(leaf);
+      return leaf;
+    });
 
     const metal = new MeshStandardMaterial({ color: "#d9dedb", roughness: 0.24, metalness: 0.9 });
     this.metal = metal;
@@ -208,7 +219,7 @@ export class LanyardView {
     this.straps = [new Strap(strapMaterial, -1), new Strap(strapMaterial, 1)];
     const loop = new Mesh(new CylinderGeometry(0.115, 0.115, 0.3, 24, 1, true, -Math.PI / 2, Math.PI), strapMaterial.clone());
     loop.material.map = null;
-    loop.material.color.set("#dc3420");
+    loop.material.color.set("#e23d2b");
     loop.rotation.x = -Math.PI / 2;
     loop.position.copy(PEG);
 
@@ -278,12 +289,17 @@ export class LanyardView {
     this.wall.material.opacity = theme === "gelap" ? 0.6 : 0.42;
   }
 
-  resize(width, height) {
+  resize(width, height, anchor) {
+    const box = anchor ?? { x: 0, y: 0, width, height };
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * 2;
-    const distance = Math.max(8.6 / half, 3.5 / (half * (width / height)));
+    const scale = Math.min(box.height / 8.1, box.width / 3.1); // piksel per satuan
+    const distance = height / scale / half;
     this.camera.aspect = width / height;
-    this.camera.position.set(0, 0, distance);
-    this.camera.lookAt(0, 0, 0);
+    this.camera.far = distance + 20;
+    this.camera.setViewOffset(width, height, width / 2 - (box.x + box.width / 2), height / 2 - (box.y + box.height / 2), width, height);
+    // Puncak kotak sejajar dengan paku, jadi tali selalu mulai dari sana.
+    this.camera.position.set(0, 0.1, distance);
+    this.camera.lookAt(0, 0.1, 0);
     this.camera.updateProjectionMatrix();
   }
 
@@ -374,7 +390,12 @@ export class LanyardView {
     this.yaw += this.yawSpeed * STEP;
   }
 
-  update({ step, calm, pointer, travel }) {
+  update({ step, time, calm, pointer, travel }) {
+    this.fronds.forEach((leaf, index) => {
+      const sway = calm ? 0 : Math.sin(time * 0.8 + index * 1.7) * 0.05 + Math.sin(time * 1.9 + index) * 0.02;
+      leaf.rotation.z = leaf.userData.tilt + sway;
+      leaf.rotation.x = leaf.userData.x + sway * 1.4;
+    });
     if (!this.started && (travel > 0.3 || calm)) {
       this.started = true;
       if (!calm) {

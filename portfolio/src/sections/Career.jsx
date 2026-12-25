@@ -1,38 +1,30 @@
-import { useRef } from "react";
-import Heading from "../components/Heading.jsx";
-import KeyEdge from "../components/KeyEdge.jsx";
+import { useRef, useState } from "react";
 import Stage from "../components/Stage.jsx";
 import { career } from "../data/career.js";
 
+const OPTIONS = { shot: "kites", time: 3, kites: career, anchor: ".kite-area" };
+
 export default function Career() {
   const viewRef = useRef(null);
+  const [active, setActive] = useState(-1);
+  const show = (index) => { setActive(index); viewRef.current?.kites.highlight(index); };
   return (
-    <section id="riwayat" data-sheet="riwayat" className="career">
-      <KeyEdge />
-      <Stage kind="book" className="career-stage" onView={(view) => { viewRef.current = view; }} />
-      <div className="wrap">
-        <Heading lines={["Empat tahun,", "satu buku."]} />
-        <div className="career-grid">
-          <div className="book-area" aria-hidden="true" />
-          <ol onPointerLeave={() => viewRef.current?.highlight(-1)}>
-            {career.map((item, index) => {
-              const range = item.ongoing ? `${item.from}–sekarang` : `${item.from}–${item.to}`;
-              return (
-                <li
-                  key={item.title}
-                  data-cell={`B${70 + index}`}
-                  data-fx={`=DURASI(${item.from}; ${item.ongoing ? "SEKARANG()" : item.to})`}
-                  onPointerEnter={() => viewRef.current?.highlight(index)}
-                >
-                  <span className={`cap ${item.tone}`} aria-hidden="true" />
-                  <h3>{item.title}</h3>
-                  <p className="career-place">{item.place}, <span>{range}</span></p>
-                  <p className="career-note">{item.note}</p>
-                </li>
-              );
-            })}
+    <section id="riwayat" tabIndex={-1} className="panel career">
+      <Stage kind="sawah" options={OPTIONS} className="fill-stage" onView={(view) => { viewRef.current = view; }} />
+      <div className="career-grid">
+        <div className="career-copy">
+          <h2>Perjalanan sejauh ini.</h2>
+          <ol onPointerLeave={() => show(-1)}>
+            {career.map((item, index) => (
+              <li key={item.title} data-active={active === index || undefined} style={{ "--warna": item.color }} onPointerEnter={() => show(index)}>
+                <h3>{item.title}</h3>
+                <p>{item.place}, <span>{item.years}</span></p>
+                <p className="career-note">{item.note}</p>
+              </li>
+            ))}
           </ol>
         </div>
+        <div className="kite-area" aria-hidden="true" />
       </div>
     </section>
   );

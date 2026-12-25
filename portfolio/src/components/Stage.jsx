@@ -23,7 +23,7 @@ export default function Stage({ kind, options, className = "", onView, children,
     });
     near.then(() => (cancelled ? Promise.reject(new Error("batal")) : import("../scene/index.js")))
       .then(async ({ mount }) => {
-        await document.fonts.load('700 64px "Archivo Variable"').catch(() => {});
+        await Promise.all([document.fonts.load('700 64px "Archivo Variable"'), document.fonts.load("64px Shrikhand")]).catch(() => {});
         if (cancelled) return;
         mounted = mount(canvasRef.current, kind, settings.current.options, () => setStatus("siap"));
         settings.current.onView?.(mounted.view);

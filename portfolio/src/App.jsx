@@ -1,57 +1,46 @@
-import { useCallback, useEffect, useState } from "react";
-import CellCursor from "./components/CellCursor.jsx";
-import FormulaBar from "./components/FormulaBar.jsx";
-import SheetTabs from "./components/SheetTabs.jsx";
-import { SHEETS, SITE } from "./data/site.js";
-import useTheme from "./lib/useTheme.js";
+import { useEffect } from "react";
+import Nav from "./components/Nav.jsx";
+import { PANELS } from "./data/site.js";
+import { projects } from "./data/projects.js";
+import useReel from "./lib/useReel.js";
 import Career from "./sections/Career.jsx";
 import Contact from "./sections/Contact.jsx";
+import Hero from "./sections/Hero.jsx";
 import Journal from "./sections/Journal.jsx";
-import Profile from "./sections/Profile.jsx";
-import Projects from "./sections/Projects.jsx";
+import Meet from "./sections/Meet.jsx";
+import Project from "./sections/Project.jsx";
 
 export default function App() {
-  const [theme, toggleTheme] = useTheme();
-  const [sheet, setSheet] = useState("profil");
-  const [hovered, setHovered] = useState(null);
+  const { mainRef, wordsRef, current, go } = useReel(PANELS);
 
+  // Semua tautan "#bagian" lewat gulungan, bukan lompatan bawaan browser.
   useEffect(() => {
-    const observer = new IntersectionObserver((records) => {
-      for (const record of records) if (record.isIntersecting) setSheet(record.target.dataset.sheet);
-    }, { rootMargin: "-45% 0px -54% 0px" });
-    document.querySelectorAll("[data-sheet]").forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, []);
-
-  const onCommand = useCallback((command) => {
-    if (command.type === "theme") { toggleTheme(); return; }
-    if (command.type === "cv") {
-      const link = document.createElement("a");
-      link.href = SITE.cv;
-      link.download = "";
-      link.click();
-      return;
-    }
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(command.target)?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
-  }, [toggleTheme]);
-
-  const position = SHEETS.findIndex((item) => item.id === sheet);
-  const cell = hovered ?? { ref: `${"ABCDE"[position]}1`, fx: SHEETS[position].fx };
+    const onClick = (event) => {
+      const link = event.target.closest?.('a[href^="#"]');
+      if (!link || event.metaKey || event.ctrlKey) return;
+      const id = link.hash.slice(1);
+      if (!go(id)) return;
+      event.preventDefault();
+      history.replaceState(null, "", link.hash);
+      document.getElementById(id)?.focus({ preventScroll: true });
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [go]);
 
   return (
     <>
-      <a className="skip" href="#isi">Langsung ke isi</a>
-      <FormulaBar cell={cell} theme={theme} onCommand={onCommand} onToggleTheme={toggleTheme} />
-      <main id="isi" tabIndex={-1}>
-        <Profile />
+      <a className="skip" href="#kenalan">Langsung ke isi</a>
+      <Nav current={PANELS[current].id} />
+      <div className="reel-words" ref={wordsRef} aria-hidden="true"><span /><span /></div>
+      <main className="reel" ref={mainRef}>
+        <Hero />
+        <Meet />
+        {projects.map((project, index) => <Project key={project.id} project={project} id={index ? `proyek-${index + 1}` : "proyek"} />)}
         <Journal />
-        <Projects />
         <Career />
         <Contact />
       </main>
-      <SheetTabs current={sheet} />
-      <CellCursor onCell={setHovered} />
     </>
   );
 }

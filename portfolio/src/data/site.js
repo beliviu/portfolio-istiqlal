@@ -9,12 +9,27 @@ export const SITE = {
   ],
 };
 
-export const SHEETS = [
-  { id: "profil", label: "Profil", fx: "=GABUNG(programmer; akuntansi)" },
-  { id: "jurnal", label: "Jurnal", fx: "=SUM(debit) = SUM(kredit)" },
-  { id: "proyek", label: "Proyek", fx: "=FILTER(repo; dibangun=BENAR)" },
-  { id: "riwayat", label: "Riwayat", fx: "=URUTKAN(perjalanan; tahun)" },
-  { id: "kontak", label: "Kontak", fx: "=KIRIM(pesan; Fajar)" },
+/*
+ * Urutan panel di halaman. `words` muncul di kiri dan kanan gulungan, `backdrop` warna di belakangnya,
+ * `tone` warna tulisannya.
+ */
+export const PANELS = [
+  { id: "profil", words: ["Selamat", "pagi"], backdrop: "#f6b58d", tone: "gelap" },
+  { id: "kenalan", words: ["Kenalan", "dulu"], backdrop: "#bfe3d6", tone: "gelap" },
+  { id: "proyek", words: ["Karya", "satu"], backdrop: "#f3a26d", tone: "gelap" },
+  { id: "proyek-2", words: ["Karya", "dua"], backdrop: "#ffd08a", tone: "gelap" },
+  { id: "proyek-3", words: ["Karya", "tiga"], backdrop: "#b9b1f0", tone: "gelap" },
+  { id: "jurnal", words: ["Coba", "sendiri"], backdrop: "#ffe0a0", tone: "gelap" },
+  { id: "riwayat", words: ["Sejauh", "ini"], backdrop: "#ff9d84", tone: "gelap" },
+  { id: "kontak", words: ["Ngobrol,", "yuk"], backdrop: "#17265c", tone: "terang" },
+];
+
+export const MENU_LINKS = [
+  { id: "kenalan", label: "Kenalan", covers: ["kenalan"] },
+  { id: "proyek", label: "Karya", covers: ["proyek", "proyek-2", "proyek-3"] },
+  { id: "jurnal", label: "Coba", covers: ["jurnal"] },
+  { id: "riwayat", label: "Perjalanan", covers: ["riwayat"] },
+  { id: "kontak", label: "Kontak", covers: ["kontak"] },
 ];
 
 // Harga awal per layanan.

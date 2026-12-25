@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import Heading from "../components/Heading.jsx";
-import KeyEdge from "../components/KeyEdge.jsx";
 import Stage from "../components/Stage.jsx";
 import { buildJournal, formatNumber, formatRupiah, MAX_QTY, MENU, sumSides } from "../lib/journal.js";
 
@@ -46,13 +44,12 @@ export default function Journal() {
   };
 
   return (
-    <section id="jurnal" data-sheet="jurnal" className="journal">
-      <KeyEdge />
+    <section id="jurnal" tabIndex={-1} className="panel journal">
       <Stage kind="scale" className="journal-stage" onView={(view) => { viewRef.current = view; view?.setLines(lines); view?.setOrder(quantities, cash); }} />
-      <div className="journal-body wrap">
+      <div className="journal-body">
       <div className="section-head">
-        <Heading lines={["Satu kopi,", "dua sisi."]} />
-        <p>Di Dailybrew, platform kafe yang saya bangun, tiap pesanan langsung jadi jurnal double-entry. Coba pesan sesuatu dan lihat timbangannya.</p>
+        <h2>Silakan pesan dulu.</h2>
+        <p>Di Dailybrew, tiap pesanan langsung jadi jurnal yang selalu seimbang. Coba pesan, lalu coba curangi.</p>
       </div>
 
       <div className="journal-grid">
@@ -99,7 +96,7 @@ export default function Journal() {
               {empty && <tr><td colSpan="3" className="ledger-empty">Belum ada pesanan. Tambah satu menu dulu.</td></tr>}
             </tbody>
             <tfoot>
-              <tr data-cell="D22" data-fx="=SUM(debit) = SUM(kredit)">
+              <tr>
                 <th scope="row">Total</th><td>{formatNumber(sums.debit)}</td><td>{formatNumber(sums.kredit)}</td>
               </tr>
             </tfoot>
@@ -113,18 +110,11 @@ export default function Journal() {
             )}
           </div>
           </div></div>
-          <button type="button" className="key" disabled={empty || cheat === "masuk"} onClick={() => setCheat("masuk")} data-cell="D24" data-fx="=JURNAL(+penjualan_fiktif)">
-            Coba selipkan penjualan fiktif
+          <button type="button" className="button" disabled={empty || cheat === "masuk"} onClick={() => setCheat("masuk")}>
+            Selipkan penjualan fiktif
           </button>
+          <p className="journal-source">Menu dan harga hanya contoh. <a href={SOURCE} target="_blank" rel="noreferrer">Baca kode aslinya</a></p>
         </div>
-
-        <figure className="code">
-          <pre tabIndex={0} aria-label="Potongan kode SQL"><code>{`if v_debit <> v_credit then
-  raise exception 'Jurnal tidak seimbang: debit % ≠ kredit %',
-    v_debit, v_credit using errcode = '23514';
-end if;`}</code></pre>
-          <figcaption>Penjaganya ada di database, bukan di tampilan. Menu dan harga di atas hanya contoh. <a href={SOURCE} target="_blank" rel="noreferrer">Baca kode aslinya</a></figcaption>
-        </figure>
       </div>
       </div>
     </section>

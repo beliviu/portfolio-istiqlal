@@ -2,6 +2,7 @@ import {
   NeutralToneMapping, PCFShadowMap, PMREMGenerator, SRGBColorSpace, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { quality } from "../lib/quality.js";
 
 /*
  * Satu renderer WebGL untuk semua adegan. Hasilnya disalin ke canvas 2D milik tiap bagian halaman,
@@ -33,7 +34,6 @@ export class Engine {
     this.ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
     this.slowFrames = 0;
     this.pointer = { x: -1, y: -1, active: false };
-    this.theme = document.documentElement.dataset.theme || "terang";
     this.motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.frame = this.frame.bind(this);
 
@@ -70,7 +70,7 @@ export class Engine {
     const entry = { canvas, view, context: canvas.getContext("2d"), visible: false, width: 0, height: 0, onFirstFrame };
     view.scene.environment = this.environment;
     view.wake = () => this.wake();
-    view.setTheme(this.theme);
+    view.setTheme("terang");
     this.entries.add(entry);
     this.measure(entry);
     this.intersections.observe(canvas);
@@ -94,17 +94,11 @@ export class Engine {
 
   // Kotak kosong di layout tempat objek utama harus berdiri, dalam piksel canvas.
   anchor({ canvas, view }) {
-    const target = view.anchor && canvas.closest("article, section, .hero")?.querySelector(view.anchor);
+    const target = view.anchor && canvas.closest("section")?.querySelector(view.anchor);
     if (!target) return null;
     const box = target.getBoundingClientRect();
     const frame = canvas.getBoundingClientRect();
     return { x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height };
-  }
-
-  setTheme(theme) {
-    this.theme = theme;
-    for (const entry of this.entries) entry.view.setTheme(theme);
-    this.wake();
   }
 
   wake() {
@@ -146,7 +140,8 @@ export class Engine {
 
   draw(entry, step, time, calm) {
     const { canvas, context, view } = entry;
-    const ratio = Math.min(this.ratio, Math.sqrt(MAX_PIXELS / (entry.width * entry.height)));
+    const small = quality.reel > 0.6 ? 0.55 : 1;
+    const ratio = Math.min(this.ratio, Math.sqrt(MAX_PIXELS / (entry.width * entry.height))) * small;
     const width = Math.round(entry.width * ratio);
     const height = Math.round(entry.height * ratio);
     if (width > this.size.width || height > this.size.height) {
