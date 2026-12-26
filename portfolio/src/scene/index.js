@@ -1,8 +1,7 @@
-import { ConstellationView } from "./ConstellationView.js";
 import { EarthView } from "./EarthView.js";
 import { LanyardView } from "./LanyardView.js";
-import { OrbitView } from "./OrbitView.js";
+import { PlanetsView } from "./PlanetsView.js";
 import { ScaleView } from "./ScaleView.js";
-import { WorldView } from "./WorldView.js";
+import { WorksView } from "./WorksView.js";
 
-export const VIEWS = { bumi: EarthView, orbit: OrbitView, lanyard: LanyardView, world: WorldView, scale: ScaleView, rasi: ConstellationView };
+export const VIEWS = { bumi: EarthView, lanyard: LanyardView, karya: WorksView, neraca: ScaleView, planet: PlanetsView };

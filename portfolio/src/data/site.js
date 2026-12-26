@@ -13,20 +13,18 @@ export const SITE = {
 export const PAGES = [
   { id: "profil", label: "Fajar" },
   { id: "kenalan", label: "Kenalan" },
-  { id: "proyek", label: "Dailybrew" },
-  { id: "proyek-2", label: "Dailybrew Customer" },
-  { id: "proyek-3", label: "NEXUS" },
+  { id: "proyek", label: "Karya" },
   { id: "jurnal", label: "Coba sendiri" },
   { id: "riwayat", label: "Perjalanan" },
   { id: "kontak", label: "Kontak" },
 ];
 
 export const MENU_LINKS = [
-  { id: "kenalan", label: "Kenalan", covers: ["kenalan"] },
-  { id: "proyek", label: "Karya", covers: ["proyek", "proyek-2", "proyek-3"] },
-  { id: "jurnal", label: "Coba", covers: ["jurnal"] },
-  { id: "riwayat", label: "Perjalanan", covers: ["riwayat"] },
-  { id: "kontak", label: "Kontak", covers: ["kontak"] },
+  { id: "kenalan", label: "Kenalan" },
+  { id: "proyek", label: "Karya" },
+  { id: "jurnal", label: "Coba" },
+  { id: "riwayat", label: "Perjalanan" },
+  { id: "kontak", label: "Kontak" },
 ];
 
 // Harga awal per layanan.

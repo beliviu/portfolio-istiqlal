@@ -1,12 +1,12 @@
-import { NeutralToneMapping, PMREMGenerator, SRGBColorSpace, WebGLRenderer } from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { NeutralToneMapping, PCFSoftShadowMap, PMREMGenerator, SRGBColorSpace, WebGLRenderer } from "three";
+import { orbitLight } from "../scene/space/light.js";
 import { VIEWS } from "../scene/index.js";
 import { Hole } from "./Hole.js";
 import { rectOf } from "./motion.js";
 import { scenes } from "./registry.js";
 
 /*
- * Satu canvas selebar layar untuk semua halaman. Saat berpindah, dua adegan digambar berdampingan di canvas yang sama,
+ * Satu canvas selebar layar untuk semua halaman. Saat berpindah, dua adegan digambar atas-bawah di canvas yang sama,
  * masing-masing hanya di bagian layar yang terlihat. Jadi bebannya selalu kira-kira satu layar, diam atau bergerak.
  */
 const MAX_RATIO = 1.75;
@@ -19,11 +19,12 @@ export class Engine {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.localClippingEnabled = true;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.autoClear = false;
-    this.renderer.setClearColor("#150a24", 1);
+    this.renderer.setClearColor("#030408", 1);
     const pmrem = new PMREMGenerator(this.renderer);
-    this.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.environment = pmrem.fromScene(orbitLight(), 0.02).texture;
     pmrem.dispose();
 
     this.hole = new Hole(this.renderer);
@@ -69,7 +70,7 @@ export class Engine {
   // Halaman yang sedang dilihat dulu, lalu tetangganya, satu per satu di sela waktu luang.
   async build() {
     this.building = true;
-    await Promise.all(["700 64px 'Archivo Variable'", "64px Shrikhand"].map((font) => document.fonts.load(font))).catch(() => {});
+    await Promise.all(["600 64px 'Archivo Variable'", "64px Italiana"].map((font) => document.fonts.load(font))).catch(() => {});
     while (!this.gone) {
       const { film } = this;
       const waiting = film.pages.map((page, index) => ({ page, far: Math.abs(index - film.index) })).filter(({ page }) => scenes.has(page) && !this.views.has(page));
@@ -127,9 +128,9 @@ export class Engine {
       const entry = this.views.get(page);
       if (!entry?.ready) return;
       const box = rectOf(index, film.pos, film.pull, film.frame);
-      const left = Math.max(0, box.x);
-      const right = Math.min(this.width, box.x + box.width);
-      if (right - left < 1) return;
+      const top = Math.max(0, box.y);
+      const base = Math.min(this.height, box.y + box.height);
+      if (base - top < 1) return;
       const pointer = {
         x: ((this.pointer.x - box.x) / box.width) * 2 - 1, y: 1 - ((this.pointer.y - box.y) / box.height) * 2,
         active: this.pointer.active && index === film.index && !moving,
@@ -138,7 +139,7 @@ export class Engine {
       entry.view.update({ step, time: now / 1000, calm, pointer, here: index === film.index, moving, pan: calm ? 0 : index - film.pos });
       const bottom = this.height - box.y - box.height;
       renderer.setViewport(box.x, bottom, box.width, box.height);
-      renderer.setScissor(left, bottom, right - left, box.height);
+      renderer.setScissor(box.x, this.height - base, box.width, base - top);
       renderer.clearDepth();
       renderer.render(entry.view.scene, entry.view.camera);
       drawn += 1;

@@ -1,3 +1,5 @@
+import { Loop } from "./Loop.js";
+import { sides } from "./registry.js";
 import { clamp, durationOf, FALL, fallAt, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "./motion.js";
 
 const SPRING = 420;
@@ -19,11 +21,12 @@ export class Film {
     this.motion = null;
     this.touch = null;
     this.gate = new WheelGate();
+    this.sideGate = new WheelGate();
     this.painter = null;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.shown = new Map();
     this.off = [];
-    this.tick = this.tick.bind(this);
+    this.loop = new Loop((now, elapsed) => this.tick(now, elapsed));
 
     this.listen(window, "resize", () => this.measure());
     this.listen(window, "wheel", (event) => this.onWheel(event), { passive: false });
@@ -49,10 +52,10 @@ export class Film {
     const height = this.root.clientHeight;
     if (!width || !height) return;
     this.frame = frameOf(width, height);
-    this.track.style.setProperty("--pitch", `${width + this.frame.gap}px`);
+    this.track.style.setProperty("--pitch", `${height + this.frame.gap}px`);
     this.track.style.setProperty("--gap", `${this.frame.gap}px`);
-    // Tepi film setinggi ruang yang terbuka saat kamera mundur penuh.
-    this.track.style.setProperty("--margin", `${(height * this.frame.depth) / (2 * (1 - this.frame.depth))}px`);
+    // Tepi film selebar ruang yang terbuka saat kamera mundur penuh.
+    this.track.style.setProperty("--margin", `${(width * this.frame.depth) / (2 * (1 - this.frame.depth))}px`);
     for (const page of this.pages) page.toggleAttribute("data-panjang", page.scrollHeight > page.clientHeight + 1);
     this.painter?.resize(this);
     this.place();
@@ -60,16 +63,16 @@ export class Film {
   }
 
   place() {
-    const { width, gap, depth } = this.frame;
+    const { height, gap, depth } = this.frame;
     const { size, turn, fade } = (this.fall && this.text) || {};
     this.lens.style.transform = this.fall ? `scale(${size}) rotate(${turn}deg)` : this.pull ? `scale(${1 - depth * this.pull})` : "";
     this.lens.style.opacity = this.fall ? fade : "";
-    this.track.style.transform = `translate3d(${-this.pos * (width + gap)}px,0,0)`;
+    this.track.style.transform = `translate3d(0,${-this.pos * (height + gap)}px,0)`;
     this.lens.toggleAttribute("data-jatuh", Boolean(this.fall));
     this.pages.forEach((page, index) => {
       const box = rectOf(index, this.pos, this.pull, this.frame);
       // Tetangga dekat tetap siap tampil, supaya tulisannya sudah dilukis sebelum bergeser masuk.
-      const visible = this.fall ? index === this.pos : Math.abs(index - this.index) < 2 || (box.x < width - 0.5 && box.x + box.width > 0.5);
+      const visible = this.fall ? index === this.pos : Math.abs(index - this.index) < 2 || (box.y < height - 0.5 && box.y + box.height > 0.5);
       if (this.shown.get(page) !== visible) { this.shown.set(page, visible); page.style.visibility = visible ? "visible" : "hidden"; }
     });
   }
@@ -132,6 +135,8 @@ export class Film {
     return direction > 0 ? page.scrollTop + page.clientHeight < page.scrollHeight - 2 : page.scrollTop > 2;
   }
 
+  side() { return sides.get(this.pages[this.index]); }
+
   busy() { return Boolean(document.querySelector("dialog[open]")); }
 
   onWheel(event) {
@@ -141,7 +146,19 @@ export class Film {
     const delta = raw * (event.deltaMode === 1 ? 34 : event.deltaMode === 2 ? 400 : 1);
     if (!delta) return;
     const now = performance.now();
-    if (!sideways && !this.motion && this.canScroll(Math.sign(delta))) { this.gate.lock(now + HOLD); return; }
+    if (sideways) {
+      const side = this.side();
+      if (!side || this.travelling()) return;
+      event.preventDefault();
+      const turn = this.sideGate.feed(delta, now);
+      if (turn) { side.step(turn); this.sideGate.lock(now + 520); return; }
+      if (this.sideGate.locked) return;
+      side.lean(this.sideGate.sum / WHEEL_LIMIT);
+      clearTimeout(this.sideIdle);
+      this.sideIdle = setTimeout(() => { this.sideGate.sum = 0; side.lean(0); }, 170);
+      return;
+    }
+    if (!this.motion && this.canScroll(Math.sign(delta))) { this.gate.lock(now + HOLD); return; }
     event.preventDefault();
     const direction = this.gate.feed(delta, now);
     if (this.travelling() || this.gate.locked) return;
@@ -162,10 +179,14 @@ export class Film {
     if (event.key === "Home") { event.preventDefault(); this.go(0); return; }
     if (event.key === "End") { event.preventDefault(); this.go(this.pages.length - 1); return; }
     if (!direction) return;
-    const upright = !event.key.startsWith("ArrowL") && !event.key.startsWith("ArrowR");
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const side = this.side();
+      if (side && !this.travelling()) { event.preventDefault(); side.step(direction); }
+      return;
+    }
     event.preventDefault();
     if (this.travelling()) return;
-    if (upright && this.canScroll(direction)) { this.pages[this.index].scrollBy({ top: direction * this.frame.height * (event.key.startsWith("Arrow") ? 0.2 : 0.8), behavior: "smooth" }); return; }
+    if (this.canScroll(direction)) { this.pages[this.index].scrollBy({ top: direction * this.frame.height * (event.key.startsWith("Arrow") ? 0.2 : 0.8), behavior: "smooth" }); return; }
     if (!event.repeat) this.step(direction);
   }
 
@@ -184,14 +205,15 @@ export class Film {
     if (!touch.axis) {
       if (Math.hypot(dx, dy) < 7) return;
       touch.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (touch.axis === "x") { touch.side = this.side(); if (!touch.side) { this.touch = null; return; } }
       if (touch.axis === "y" && this.canScroll(Math.sign(dy))) { this.touch = null; return; }
-      this.onDrag?.();
     }
     if (event.cancelable) event.preventDefault();
     touch.distance = touch.axis === "x" ? dx : dy;
     touch.track.push([event.timeStamp, touch.distance]);
     if (touch.track.length > 6) touch.track.shift();
-    if (!this.calm.matches) this.lean(touch.distance, 130);
+    if (touch.side) touch.side.lean(touch.distance / this.frame.width);
+    else if (!this.calm.matches) this.lean(touch.distance, 130);
   }
 
   onTouchEnd(event) {
@@ -202,6 +224,7 @@ export class Film {
     const speed = (touch.distance - d0) / Math.max(16, event.timeStamp - t0);
     const size = touch.axis === "x" ? this.frame.width : this.frame.height;
     const direction = event.type === "touchcancel" ? 0 : releaseOf(touch.distance, speed, size);
+    if (touch.side) { if (direction) touch.side.step(direction); else touch.side.lean(0); return; }
     if (!direction || !this.step(direction)) this.spring();
   }
 
@@ -211,16 +234,10 @@ export class Film {
     this.wake();
   }
 
-  wake() {
-    this.awake = 90;
-    if (!this.request && !document.hidden) { this.last = 0; this.request = requestAnimationFrame(this.tick); }
-  }
+  wake() { this.loop.wake(); }
 
-  tick(now) {
-    this.request = 0;
-    if (document.hidden) return;
-    const elapsed = this.last ? now - this.last : 16;
-    this.last = now;
+  // Mengembalikan `true` selama masih ada yang harus digambar.
+  tick(now, elapsed) {
     const { motion } = this;
     if (motion) {
       motion.start ||= now - Math.min(elapsed, 20);
@@ -235,16 +252,15 @@ export class Film {
     }
     if (motion || this.pull || this.touch) this.place();
     const drawing = this.painter?.draw(this, now, elapsed);
-    this.awake -= 1;
-    if (this.motion || (drawing && !this.calm.matches) || this.awake > 0) this.request = requestAnimationFrame(this.tick);
+    return Boolean(this.motion || (drawing && !this.calm.matches));
   }
 
   dispose() {
     this.off.forEach((stop) => stop());
     this.sizes.disconnect();
     clearTimeout(this.idle);
-    cancelAnimationFrame(this.request);
-    this.request = -1;
+    clearTimeout(this.sideIdle);
+    this.loop.stop();
     this.painter?.dispose();
   }
 }

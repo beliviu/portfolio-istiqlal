@@ -53,7 +53,7 @@ export default function Contact() {
       </div>
       <footer>
         <ul>{SITE.links.map((link) => <li key={link.label}><a href={link.href} target="_blank" rel="noreferrer">{link.label}</a></li>)}</ul>
-        <small>© {new Date().getFullYear()} {SITE.name}<span>Foto Bumi dan bintang: NASA, JMA Himawari, ESA Gaia</span></small>
+        <small>© {new Date().getFullYear()} {SITE.name}<span>Foto dan peta: NASA, JMA Himawari, ESA Gaia, Solar System Scope (CC BY 4.0)</span></small>
       </footer>
     </section>
   );

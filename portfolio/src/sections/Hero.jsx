@@ -19,7 +19,7 @@ export default function Hero() {
           <a href={SITE.cv} download>Unduh CV</a>
         </p>
       </div>
-      <p className="hero-hint" aria-hidden="true">Gulir ke bawah</p>
+      <a className="hero-hint" href="#kenalan">Gulir ke bawah</a>
     </section>
   );
 }

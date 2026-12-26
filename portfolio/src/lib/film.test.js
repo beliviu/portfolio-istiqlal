@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Loop } from "../film/Loop.js";
 import { DURATION, durationOf, fallAt, frameOf, moveAt, rectOf, releaseOf, springAt, tug, WHEEL_LIMIT, WheelGate } from "../film/motion.js";
 
 const SIZES = [[390, 844], [360, 640], [820, 1180], [1280, 720], [1920, 1080], [2560, 1080]];
@@ -16,8 +17,8 @@ test("tidak pernah lebih dari dua halaman terlihat, dan luasnya tidak lebih dari
     const frame = frameOf(w, h);
     for (let i = 0; i <= 200; i += 1) {
       const { pos, pull } = moveAt(i / 200, { from: 2, to: 3, pull: 0.5 });
-      const seen = [0, 1, 2, 3, 4, 5].map((page) => rectOf(page, pos, pull, frame)).filter((box) => box.x < w - 0.5 && box.x + box.width > 0.5);
-      const area = seen.reduce((sum, box) => sum + (Math.min(w, box.x + box.width) - Math.max(0, box.x)) * box.height, 0);
+      const seen = [0, 1, 2, 3, 4, 5].map((page) => rectOf(page, pos, pull, frame)).filter((box) => box.y < h - 0.5 && box.y + box.height > 0.5);
+      const area = seen.reduce((sum, box) => sum + (Math.min(h, box.y + box.height) - Math.max(0, box.y)) * box.width, 0);
       assert.ok(seen.length <= 2, `${seen.length} halaman di ${w}x${h}`);
       assert.ok(area <= w * h * 1.001);
     }
@@ -90,4 +91,35 @@ test("lewat lubang hitam: halaman berganti tepat saat layar gelap, dan selesai d
   }
   assert.deepEqual(fallAt(1, { from: 1, to: 6 }), { pos: 6, pull: 0, fall: 0 });
   assert.ok(fallAt(0, { from: 1, to: 6 }).fall > 0);
+});
+
+test("membangunkan putaran dari dalam proses menggambar tidak melahirkan putaran kedua", () => {
+  const queue = [];
+  let drawn = 0;
+  const loop = new Loop(() => { drawn += 1; loop.wake(); return true; }, { ask: (run) => queue.push(run), drop: () => {} });
+  loop.wake();
+  loop.wake();
+  for (let frame = 1; frame <= 60; frame += 1) {
+    const due = queue.splice(0);
+    assert.equal(due.length, 1, `bingkai ${frame} digambar ${due.length} kali`);
+    due.forEach((run) => run(frame * 16));
+  }
+  assert.equal(drawn, 60);
+});
+
+test("putaran tidur sendiri setelah tidak ada yang bergerak, dan bisa dibangunkan lagi", () => {
+  const queue = [];
+  const seen = [];
+  const loop = new Loop((now, elapsed) => { seen.push(elapsed); return false; }, { ask: (run) => queue.push(run), drop: () => {} });
+  loop.wake();
+  let frame = 0;
+  while (queue.length && frame < 500) { frame += 1; queue.splice(0).forEach((run) => run(frame * 16)); }
+  assert.equal(frame, 90);
+  loop.wake();
+  queue.splice(0).forEach((run) => run(99999));
+  assert.equal(seen.at(-1), 16, "setelah tidur lama, waktunya tidak boleh melompat");
+  loop.stop();
+  queue.length = 0;
+  loop.wake();
+  assert.equal(queue.length, 0);
 });

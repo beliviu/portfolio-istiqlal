@@ -5,21 +5,20 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { QR } from "../data/qr.js";
-import { Backdrop } from "./space/backdrop.js";
-import { porthole } from "./space/station.js";
-import { addLights, canvasTexture, clamp, disposeScene, FONT, FONT_SIGN } from "./shared.js";
+import { Moon } from "./space/moon.js";
+import { Sky } from "./space/sky.js";
+import { addSun, canvasTexture, clamp, damp, disposeScene, FONT, FONT_THIN } from "./shared.js";
 
 /*
- * Kartu pegawai di tali lanyard. Tali memakai simulasi verlet: titik-titik yang saling terikat jarak,
- * dan kartu adalah ruas terakhirnya. Kartu bisa ditarik, diayun, dan dibalik.
+ * Kartu nama melayang di depan Bulan, tertahan tali lanyard dari atas layar. Tali memakai simulasi verlet: titik-titik yang saling
+ * terikat jarak, dan kartu adalah ruas terakhirnya. Kartu bisa ditarik, diayun, dan dibalik.
  */
-const LINKS = 11;
+const LINKS = 13;
 const LINK = 0.33;
 const CARD = { width: 2.3, height: 3.45, gap: 0.42, thick: 0.05, radius: 0.14 };
 const TAIL = CARD.gap + CARD.height;
-const PEG = new Vector3(0, 3.72, 0.42);
-const WALL = -0.12;
-const HOLE = { x: 0, y: -1.25, radius: 2.95 };
+const PEG = new Vector3(0, 4.45, 0.42); // di luar tepi atas layar
+const SUN = [-0.72, 0.42, 0.56];
 const STEP = 1 / 120;
 
 function cardShape() {
@@ -64,76 +63,71 @@ function spaced(context, text, x, y, font, color) {
   context.fillText(text, x, y);
 }
 
-function dawn(context, height) {
-  const sky = context.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#33277a");
-  sky.addColorStop(0.5, "#e0637c");
-  sky.addColorStop(1, "#ffb65c");
-  context.fillStyle = sky;
-  context.fillRect(0, 0, W, height);
-}
-
 function paintFront(context, photo) {
-  context.fillStyle = "#fff8ec";
+  context.fillStyle = "#f4f4f2";
   context.fillRect(0, 0, W, H);
-  // Foto berdiri di depan langit subuh, dengan matahari tepat di belakang kepala.
-  dawn(context, 1060);
-  context.fillStyle = "#ffe2a0";
-  context.beginPath();
-  context.arc(W / 2, 560, 370, 0, 7);
-  context.fill();
+  // Latar foto studio: abu kebiruan, lebih terang di belakang kepala.
+  const wall = context.createRadialGradient(W / 2, 460, 60, W / 2, 560, 820);
+  wall.addColorStop(0, "#dfe5ea");
+  wall.addColorStop(1, "#8f9dab");
+  context.fillStyle = wall;
+  context.fillRect(0, 0, W, 1070);
   if (photo) {
-    const width = 730;
+    const width = 740;
     const height = width * (photo.height / photo.width);
     context.save();
     context.beginPath();
-    context.rect(0, 0, W, 1060);
+    context.rect(0, 0, W, 1070);
     context.clip();
     context.drawImage(photo, (W - width) / 2, 190, width, height);
     context.restore();
   }
-  spaced(context, "Fajar", 64, 1270, `228px ${FONT_SIGN}`, "#2a1650");
-  spaced(context, "Muhammad Istiqlal Fajar Sya'bani", 72, 1366, `650 49px ${FONT}`, "#2a1650");
-  spaced(context, "Programmer, mahasiswa akuntansi", 72, 1438, `500 49px ${FONT}`, "#5b4a78");
+  spaced(context, "Fajar", 66, 1262, `190px ${FONT_THIN}`, "#12161f");
+  spaced(context, "Muhammad Istiqlal Fajar Sya'bani", 72, 1362, `560 49px ${FONT}`, "#12161f");
+  spaced(context, "Programmer, mahasiswa akuntansi", 72, 1436, `420 47px ${FONT}`, "#4c5563");
 }
 
 function paintBack(context) {
-  context.fillStyle = "#2a1650";
+  context.fillStyle = "#10151f";
   context.fillRect(0, 0, W, H);
-  spaced(context, "Freelance?", 64, 400, `158px ${FONT_SIGN}`, "#ffc25e");
-  spaced(context, "Paruh waktu? Boleh.", 72, 500, `600 70px ${FONT}`, "#fff3e0");
+  spaced(context, "Freelance?", 66, 400, `164px ${FONT_THIN}`, "#f4f1ea");
+  spaced(context, "Paruh waktu? Boleh.", 72, 496, `420 66px ${FONT}`, "#c9ced8");
 
   const modules = QR.profil;
   const size = 600;
   const cell = size / (modules.length + 6);
   context.fillStyle = "#ffffff";
   context.beginPath();
-  context.roundRect(72, 610, size, size, 26);
+  context.roundRect(72, 610, size, size, 18);
   context.fill();
-  context.fillStyle = "#2a1650";
+  context.fillStyle = "#10151f";
   modules.forEach((row, y) => [...row].forEach((bit, x) => {
     if (bit === "1") context.fillRect(72 + (x + 3) * cell, 610 + (y + 3) * cell, cell + 0.6, cell + 0.6);
   }));
-  spaced(context, "github.com/beliviu", 72, 1310, `650 58px ${FONT}`, "#fff3e0");
-  spaced(context, "Universitas Tazkia, S1 Akuntansi", 72, 1394, `500 46px ${FONT}`, "#cdbdf0");
-  spaced(context, "SMKN 1 Cibinong, RPL", 72, 1454, `500 46px ${FONT}`, "#cdbdf0");
+  spaced(context, "github.com/beliviu", 72, 1310, `560 56px ${FONT}`, "#f4f1ea");
+  spaced(context, "Universitas Tazkia, S1 Akuntansi", 72, 1394, `420 46px ${FONT}`, "#aab2c0");
+  spaced(context, "SMKN 1 Cibinong, RPL", 72, 1454, `420 46px ${FONT}`, "#aab2c0");
 }
 
+// Pita tenun biru tua: benang silang halus, jahitan di dua tepi.
 function strapTexture() {
   const texture = canvasTexture(128, 1024, (context, width, height) => {
-    context.fillStyle = "#e23d2b";
+    context.fillStyle = "#1c2c50";
     context.fillRect(0, 0, width, height);
-    context.fillStyle = "rgb(0 0 0 / 16%)";
-    context.fillRect(0, 0, 9, height);
-    context.fillRect(width - 9, 0, 9, height);
-    for (let y = 0; y < height; y += 6) { context.fillStyle = "rgb(255 255 255 / 5%)"; context.fillRect(0, y, width, 2); }
+    for (let y = 0; y < height; y += 4) for (let x = (y / 4) % 2 ? 0 : 4; x < width; x += 8) {
+      context.fillStyle = "rgb(255 255 255 / 7%)";
+      context.fillRect(x, y, 4, 2);
+    }
+    context.fillStyle = "rgb(0 0 0 / 28%)";
+    context.fillRect(0, 0, 8, height);
+    context.fillRect(width - 8, 0, 8, height);
     context.translate(width / 2, height / 2);
     context.rotate(Math.PI / 2);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = `76px ${FONT_SIGN}`;
-    context.fillStyle = "#ffd98f";
-    for (let i = -1.5; i < 2; i += 1) context.fillText("fajar", (i * height) / 4, 4);
+    context.font = `62px ${FONT_THIN}`;
+    context.fillStyle = "#e9ebf0";
+    for (let i = -1; i < 2; i += 2) context.fillText("Fajar", (i * height) / 4, 3);
   });
   texture.wrapT = RepeatWrapping;
   return texture;
@@ -188,31 +182,16 @@ export class LanyardView {
     this.anchor = ".lanyard-area";
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(24, 1, 1, 60);
-    addLights(this.scene, { position: [-4.5, 6.5, 9], bounds: 9, mapSize: 1024 })({ sun: 2.1, sky: 1.05, env: 0.34 });
-    this.wall = porthole({ z: WALL, center: HOLE, radius: HOLE.radius });
-    this.backdrop = new Backdrop({
-      kind: 0, lod: -0.3, spin: 1.1, deep: ["#0a0722"], nebA: ["#4a37b4", 0.42], nebB: ["#d65a96", 0.22], air: ["#4a9dff", 1], dusk: ["#ff8a4a", 1.2], sunCol: ["#fff4e4", 1.6],
-    });
-    this.backdrop.uniforms.u_sunDir.value.set(-0.72, 0.5, 0.2).normalize();
-    this.scene.add(this.backdrop.mesh);
+    addSun(this.scene, { from: SUN, power: 4.4, bounds: 6, env: 0.9 });
+    this.sky = new Sky(this.scene, { milky: [1.02, 0.1, 74], band: 0.3, stars: 0.7 });
+    this.moon = new Moon({ sun: SUN });
+    this.scene.add(this.moon.mesh);
+    this.ready = Promise.all([this.sky.ready, this.moon.ready.then((maps) => maps.forEach((map) => this.upload?.(map)))]);
+    this.turning = new Vector2();
 
-    const metal = new MeshStandardMaterial({ color: "#d9dedb", roughness: 0.24, metalness: 0.9 });
-    this.metal = metal;
-    const peg = new Mesh(new CylinderGeometry(0.1, 0.1, 0.72, 24), metal);
-    peg.rotation.x = Math.PI / 2;
-    peg.position.set(0, PEG.y - 0.02, 0.24);
-    const stop = new Mesh(new CylinderGeometry(0.17, 0.17, 0.07, 32), metal);
-    stop.rotation.x = Math.PI / 2;
-    stop.position.set(0, PEG.y - 0.02, 0.62);
-
-    const strapMaterial = new MeshStandardMaterial({ map: strapTexture(), roughness: 0.78, side: DoubleSide });
+    const metal = new MeshStandardMaterial({ color: "#c9ced4", roughness: 0.28, metalness: 1 });
+    const strapMaterial = new MeshStandardMaterial({ map: strapTexture(), roughness: 0.82, side: DoubleSide });
     this.straps = [new Strap(strapMaterial, -1), new Strap(strapMaterial, 1)];
-    const loop = new Mesh(new CylinderGeometry(0.115, 0.115, 0.3, 24, 1, true, -Math.PI / 2, Math.PI), strapMaterial.clone());
-    loop.material.map = null;
-    loop.material.color.set("#e23d2b");
-    loop.rotation.x = -Math.PI / 2;
-    loop.position.copy(PEG);
-
     this.clip = new Group();
     const crimp = new Mesh(new RoundedBoxGeometry(0.4, 0.2, 0.12, 3, 0.03), metal);
     const swivel = new Mesh(new CylinderGeometry(0.05, 0.05, 0.12, 16), metal);
@@ -227,11 +206,10 @@ export class LanyardView {
     const { thick } = CARD;
     const body = new Mesh(
       new ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 }),
-      new MeshStandardMaterial({ color: "#eef1ec", roughness: 0.4 }),
+      new MeshStandardMaterial({ color: "#e8eaec", roughness: 0.4 }),
     );
     body.position.z = -thick / 2;
-    // Sedikit digelapkan: cahaya dan pantulan plastiknya mengembalikan warna foto ke aslinya.
-    const plastic = { color: "#dcdcdc", roughness: 0.5, clearcoat: 0.7, clearcoatRoughness: 0.2 };
+    const plastic = { color: "#ffffff", roughness: 0.55, clearcoat: 0.8, clearcoatRoughness: 0.16 };
     const front = new Mesh(faceGeometry(shape), new MeshPhysicalMaterial({ ...plastic, map: canvasTexture(W, H, (context) => paintFront(context)) }));
     front.position.z = thick / 2 + 0.002;
     const back = new Mesh(faceGeometry(shape), new MeshPhysicalMaterial({ ...plastic, map: canvasTexture(W, H, paintBack) }));
@@ -239,12 +217,11 @@ export class LanyardView {
     back.position.z = -thick / 2 - 0.002;
     this.card.add(body, front, back);
 
-    for (const mesh of [peg, stop, loop, crimp, swivel, ring, body]) { mesh.castShadow = true; mesh.receiveShadow = true; }
-    this.scene.add(this.wall, peg, stop, loop, ...this.straps.map((strap) => strap.mesh), this.clip, this.card);
+    for (const mesh of [crimp, swivel, ring, body, front, back]) { mesh.castShadow = true; mesh.receiveShadow = true; }
+    this.scene.add(...this.straps.map((strap) => strap.mesh), this.clip, this.card);
 
     const image = new Image();
     this.clock = 0;
-    this.span = 10;
     image.onload = () => {
       const old = front.material.map;
       front.material.map = canvasTexture(W, H, (context) => paintFront(context, image));
@@ -284,16 +261,15 @@ export class LanyardView {
     this.camera.aspect = width / height;
     this.camera.far = distance + 20;
     this.camera.setViewOffset(width, height, width / 2 - (box.x + box.width / 2), height / 2 - (box.y + box.height / 2), width, height);
-    // Puncak kotak sejajar dengan paku, jadi tali selalu mulai dari sana.
     this.camera.position.set(0, 0.1, distance);
     this.camera.lookAt(0, 0.1, 0);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
-    this.span = width / scale;
-    // Planet mengintip dari bawah jendela, ukurannya mengikuti jendelanya.
-    const at = new Vector3(HOLE.x, HOLE.y, WALL).project(this.camera);
-    const hole = HOLE.radius * scale;
-    this.backdrop.place(this.camera, height, at.x / 2 + 0.5 + (hole * 0.5) / width, 0.5 - at.y / 2 + (hole * 1.45) / height, hole * 1.75);
+    this.sky.resize(width, height, 46);
+    // Bulan di belakang kartu, sisi gelapnya menghadap ke tulisan.
+    const tall = width / height < 0.9;
+    if (tall) this.moon.place(width, height, width * 0.6, box.y + box.height * 0.53, width * 0.5);
+    else this.moon.place(width, height, box.x + box.width * 0.72, height * 0.53, Math.min(height * 0.43, width * 0.29));
   }
 
   project(x, y, into) {
@@ -376,7 +352,7 @@ export class LanyardView {
       }
     }
     for (let i = 1; i < this.points.length; i += 1) {
-      this.points[i].now.z = Math.max(this.points[i].now.z, WALL + 0.24);
+      this.points[i].now.z = Math.max(this.points[i].now.z, -0.6);
     }
 
     const goal = (this.flipped ? Math.PI : 0) + (calm ? 0 : Math.sin(this.clock * 0.37) * 0.2);
@@ -386,9 +362,12 @@ export class LanyardView {
 
   update({ step, time, calm, pointer, here, pan }) {
     this.clock = calm ? 0 : time % 3600;
-    this.backdrop.uniforms.u_time.value = this.clock;
-    this.backdrop.uniforms.u_spin.value = 1.1 - this.clock * 0.006;
-    this.camera.position.x = -pan * this.span * 0.12;
+    this.sky.look(this.camera.quaternion);
+    // Bulan bergoyang tipis mengikuti kursor, seperti librasi.
+    const lean = pointer.active && !calm;
+    this.turning.x = damp(this.turning.x, (lean ? pointer.x * 0.07 : 0) + Math.sin(this.clock * 0.05) * 0.05, 1.4, step);
+    this.turning.y = damp(this.turning.y, lean ? pointer.y * 0.04 : 0, 1.4, step);
+    this.moon.uniforms.u_turn.value.copy(this.turning);
     if (!this.started && ((here && Math.abs(pan) < 0.5) || calm)) {
       this.started = true;
       if (!calm) {
@@ -450,5 +429,5 @@ export class LanyardView {
     this.straps.forEach((strap) => strap.update(curve, new Vector3(1, 0, 0), new Vector3(0, 0, 1)));
   }
 
-  dispose() { this.backdrop.dispose(); disposeScene(this.scene); }
+  dispose() { this.sky.dispose(); disposeScene(this.scene); }
 }

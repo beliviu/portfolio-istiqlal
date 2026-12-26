@@ -1,50 +1,32 @@
-import {
-  CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PerspectiveCamera, PlaneGeometry, Scene, Shape, Vector3,
-} from "three";
+import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PointLight, RepeatWrapping, Scene, TorusGeometry, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { icedDrink } from "./worlds.js";
-import { addLights, canvasTexture, clamp, damp, disposeScene, FONT } from "./shared.js";
-import { Backdrop } from "./space/backdrop.js";
-import { canteen } from "./space/station.js";
+import { EarthBackdrop } from "./EarthView.js";
+import { addSun, canvasTexture, clamp, damp, disposeScene, FONT } from "./shared.js";
 import { formatNumber } from "../lib/journal.js";
 
 /*
- * Kasir di kantin stasiun: timbangan jurnal di tengah, pesanan dan uangnya di depan.
- * Tiap baris jurnal jatuh sebagai balok, tingginya sebanding dengan nilainya.
+ * Neraca logam melayang di atas Bumi siang hari. Tiap baris jurnal mendarat sebagai balok logam,
+ * tingginya sebanding dengan nilainya: emas untuk debit, baja untuk kredit.
  */
-const STACK_HEIGHT = 4.6;
+const STACK_HEIGHT = 4.4;
 const ARM = 2.35;
-const SLAB = { width: 2.9, depth: 1.7 };
-const GROUND = -2.1;
-const BACK = -5.6;
-const PITCH = 0.24;
-const COIN = { height: 0.085, perStack: 12, value: 4000 };
+const SLAB = { width: 2.8, depth: 1.6 };
+const PITCH = 0.2;
+const INK = { debit: "#1a1206", kredit: "#0d1219", palsu: "#f1d9d4" };
 
-function bananaBread() {
-  const group = new Group();
-  const plate = new Mesh(new CylinderGeometry(0.72, 0.52, 0.09, 48), new MeshStandardMaterial({ color: "#fbf6ea", roughness: 0.3 }));
-  plate.position.y = 0.045;
-  const shape = new Shape();
-  shape.moveTo(-0.4, 0);
-  shape.lineTo(0.4, 0);
-  shape.bezierCurveTo(0.5, 0.35, 0.52, 0.5, 0.36, 0.6);
-  shape.bezierCurveTo(0.2, 0.74, -0.2, 0.74, -0.36, 0.6);
-  shape.bezierCurveTo(-0.52, 0.5, -0.5, 0.35, -0.4, 0);
-  const geometry = new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 });
-  const slices = [new MeshStandardMaterial({ color: "#e3b566", roughness: 0.9 }), new MeshStandardMaterial({ color: "#80451c", roughness: 0.75 })];
-  [[-0.2, -0.16], [0.12, -0.42]].forEach(([z, tilt]) => {
-    const slice = new Mesh(geometry, slices);
-    slice.position.set(0, 0.1, z);
-    slice.rotation.x = tilt;
-    slice.castShadow = true;
-    slice.receiveShadow = true;
-    group.add(slice);
+// Goresan sikat halus di permukaan logam.
+function brushed() {
+  const texture = canvasTexture(512, 512, (context, width, height) => {
+    context.fillStyle = "#dcdcdc";
+    context.fillRect(0, 0, width, height);
+    for (let i = 0; i < 5200; i += 1) {
+      context.fillStyle = `rgb(${Math.random() < 0.5 ? "255 255 255" : "0 0 0"} / ${Math.random() * 9}%)`;
+      context.fillRect(Math.random() * width - 120, Math.random() * height, 60 + Math.random() * 300, 0.6 + Math.random());
+    }
   });
-  plate.castShadow = true;
-  plate.receiveShadow = true;
-  group.add(plate);
-  return group;
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  return texture;
 }
 
 export class ScaleView {
@@ -52,75 +34,64 @@ export class ScaleView {
     this.anchor = ".scale-area";
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(27, 1, 1, 80);
-    addLights(this.scene, { position: [-2.5, 15, 6], bounds: 8, mapSize: 1024 })({ sun: 2.3, sky: 1.05, env: 0.34 });
-    this.scene.add(canteen({ floor: GROUND, z: BACK }));
-    this.backdrop = new Backdrop({
-      kind: 1, lod: -0.2, spin: 2.6, deep: ["#0a0722"], nebA: ["#4a37b4", 0.45], nebB: ["#e0567a", 0.26], air: ["#ffb574", 0.7], dusk: ["#ff8a45", 1], sunCol: ["#ffe9cf", 1.6], pA: ["#3a1450"], pB: ["#c4568a"], pC: ["#ffd9a8"],
-    });
-    this.backdrop.uniforms.u_sunDir.value.set(-0.6, 0.55, 0.35).normalize();
-    this.scene.add(this.backdrop.mesh);
-
-    // Pesanan yang dipilih muncul di meja, uang tunainya bertumpuk di kanan.
-    const items = {
-      kopi: [icedDrink(), -3.75], matcha: [icedDrink(["#f1ead2", "#e9eccb", "#a9c26a", "#7ea23f", "#658a2e"]), -2.35], roti: [bananaBread(), 1.85],
-    };
-    this.goods = Object.entries(items).map(([id, [object, x]]) => {
-      object.position.set(x, GROUND, 2.35);
-      object.scale.setScalar(0.001);
-      this.scene.add(object);
-      return { id, object, amount: 0, size: 0, speed: 0 };
-    });
-    this.coins = new InstancedMesh(
-      new CylinderGeometry(0.34, 0.34, COIN.height * 0.92, 32),
-      new MeshStandardMaterial({ color: "#ffb938", roughness: 0.34, metalness: 0.4 }), COIN.perStack * 3,
-    );
-    const matrix = new Matrix4();
-    for (let i = 0; i < COIN.perStack * 3; i += 1) {
-      const stack = i % 3;
-      const wobble = Math.sin(i * 12.9) * 0.025;
-      matrix.makeTranslation(3.05 + stack * 0.74 + wobble, GROUND + (Math.floor(i / 3) + 0.5) * COIN.height, 2.2 + (stack === 1 ? 0.45 : 0) - wobble);
-      this.coins.setMatrixAt(i, matrix);
+    addSun(this.scene, { from: [-0.55, 0.72, 0.62], power: 4.2, bounds: 7, env: 1.15 });
+    this.backdrop = new EarthBackdrop("siang");
+    this.backdrop.wake = () => this.wake?.();
+    this.backdrop.upload = (texture) => this.upload?.(texture);
+    this.scene.add(this.backdrop.group);
+    this.ready = this.backdrop.ready;
+    // Lampu kerja di dekat neraca: cahayanya memudar ke bawah, jadi muka baloknya tidak rata.
+    for (const [x, y, z, power, tint] of [[-3.4, 5.6, 5.2, 150, "#fff0da"], [5.6, 4.2, 5.4, 90, "#dfe9ff"]]) {
+      const lamp = new PointLight(tint, power, 0, 2);
+      lamp.position.set(x, y, z);
+      this.scene.add(lamp);
     }
-    this.coins.castShadow = true;
-    this.coins.receiveShadow = true;
-    this.coins.count = 0;
-    this.coinLevel = 0;
-    this.coinTarget = 0;
-    this.scene.add(this.coins);
+    const grain = brushed();
     this.material = {
-      debit: new MeshStandardMaterial({ color: "#2f55f0", roughness: 0.45 }),
-      kredit: new MeshStandardMaterial({ color: "#ea4128", roughness: 0.45 }),
-      palsu: new MeshStandardMaterial({ color: "#9aa49c", roughness: 0.8 }),
-      metal: new MeshStandardMaterial({ color: "#f1ece6", roughness: 0.38, metalness: 0.15 }),
-      dark: new MeshStandardMaterial({ color: "#2a1650", roughness: 0.5 }),
+      debit: new MeshStandardMaterial({ color: "#e0a944", map: grain, roughnessMap: grain, roughness: 0.46, metalness: 0.72 }),
+      kredit: new MeshStandardMaterial({ color: "#b4bcc6", map: grain, roughnessMap: grain, roughness: 0.46, metalness: 0.72 }),
+      palsu: new MeshStandardMaterial({ color: "#5a2a24", roughness: 0.85, metalness: 0.1 }),
+      metal: new MeshStandardMaterial({ color: "#cfd4d9", roughness: 0.26, metalness: 1 }),
+      dark: new MeshStandardMaterial({ color: "#3a3f47", roughness: 0.4, metalness: 0.9 }),
+    };
+    const { metal, dark } = this.material;
+    const add = (parent, geometry, material, x = 0, y = 0, z = 0, turn = 0) => {
+      const mesh = new Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.x = turn;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
     };
 
-    const foot = new Mesh(new CylinderGeometry(1.15, 1.15, 1.7, 3, 1), this.material.dark);
-    foot.rotation.x = -Math.PI / 2;
-    foot.scale.set(1.15, 1, 1.08);
-    foot.position.y = -1.48;
+    // Tiang, alas, dan poros; lengannya berputar di poros itu.
+    const stand = new Group();
+    add(stand, new CylinderGeometry(0.1, 0.17, 1.5, 48), metal, 0, -1.05);
+    add(stand, new CylinderGeometry(1.25, 1.32, 0.12, 96), metal, 0, -1.82);
+    add(stand, new CylinderGeometry(0.52, 0.6, 0.12, 72), dark, 0, -1.7);
+    add(stand, new CylinderGeometry(0.13, 0.13, 0.86, 40), dark, 0, -0.26, 0, Math.PI / 2);
     this.beam = new Group();
-    const plank = new Mesh(new RoundedBoxGeometry(8.6, 0.24, 2.1, 3, 0.1), this.material.metal);
-    plank.position.y = -0.12;
-    const pin = new Mesh(new CylinderGeometry(0.2, 0.2, 2.3, 32), this.material.dark);
-    pin.rotation.x = Math.PI / 2;
-    pin.position.y = -0.12;
-    for (const mesh of [foot, plank, pin]) { mesh.castShadow = true; mesh.receiveShadow = true; }
-    this.beam.add(plank, pin);
-    this.scene.add(foot, this.beam);
+    add(this.beam, new RoundedBoxGeometry(4.9, 0.13, 0.3, 3, 0.05), metal, 0, -0.26);
+    add(this.beam, new CylinderGeometry(0.33, 0.33, 0.5, 56), metal, 0, -0.26, 0, Math.PI / 2);
+    add(this.beam, new TorusGeometry(0.33, 0.035, 16, 56), dark, 0, -0.26, 0.25);
+    for (const side of [-1, 1]) {
+      add(this.beam, new CylinderGeometry(0.2, 0.2, 0.14, 40), dark, side * ARM, -0.17);
+      add(this.beam, new RoundedBoxGeometry(3.2, 0.1, 1.95, 4, 0.045), metal, side * ARM, -0.05);
+    }
+    this.scene.add(stand, this.beam);
 
     this.slabs = [];
     this.spin = 0;
     this.sway = 0;
-    this.span = 12;
     this.started = false;
     this.lines = [];
-    this.look = new Vector3(0, 1.1, 0);
+    this.look = new Vector3(0, 1.2, 0);
   }
 
   resize(width, height, anchor) {
     const box = anchor ?? { x: 0, y: 0, width, height };
-    const scale = Math.min(box.width / 10.4, box.height / 9.6);
+    const scale = Math.min(box.width / 8.9, box.height / 8);
     this.distance = height / scale / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.camera.aspect = width / height;
     this.camera.near = Math.max(0.5, this.distance * 0.2);
@@ -129,19 +100,10 @@ export class ScaleView {
     this.camera.position.set(0, this.look.y + Math.sin(PITCH) * this.distance, Math.cos(PITCH) * this.distance);
     this.camera.lookAt(this.look);
     this.camera.updateMatrixWorld();
-    this.span = width / scale;
-    const at = new Vector3(3.4, 3.7, BACK).project(this.camera);
-    this.backdrop.place(this.camera, height, at.x / 2 + 0.5, 0.5 - at.y / 2, 1.9 * scale);
-  }
-
-  setOrder(quantities, cash) {
-    for (const item of this.goods) {
-      const amount = quantities[item.id] ?? 0;
-      if (amount > item.amount) item.speed += 5;
-      item.amount = amount;
-    }
-    this.coinTarget = clamp(Math.ceil(cash / COIN.value), 0, COIN.perStack * 3);
-    this.wake?.();
+    this.backdrop.resize(width, height);
+    // Di layar kecil label hanya memuat nama akun, supaya hurufnya tetap terbaca.
+    const small = scale < 64;
+    if (small !== this.small) { this.small = small; this.slabs.forEach((slab) => this.relabel(slab)); }
   }
 
   setLines(lines) {
@@ -178,7 +140,7 @@ export class ScaleView {
     const mesh = new Mesh(new RoundedBoxGeometry(SLAB.width, 1, SLAB.depth, 3, 0.035), this.material[line.fake ? "palsu" : line.side]);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    const label = new Mesh(new PlaneGeometry(2.7, 0.45), new MeshBasicMaterial({ transparent: true, toneMapped: false }));
+    const label = new Mesh(new PlaneGeometry(2.6, 0.433), new MeshBasicMaterial({ transparent: true, toneMapped: false }));
     const holder = new Group();
     holder.add(mesh, label);
     holder.position.set(line.side === "debit" ? -ARM : ARM, 9, 0);
@@ -196,14 +158,15 @@ export class ScaleView {
   relabel(slab) {
     slab.label.material.map?.dispose();
     slab.label.material.map = canvasTexture(1080, 180, (context, width, height) => {
-      context.fillStyle = "#ffffff";
+      context.fillStyle = INK[slab.fake ? "palsu" : slab.side];
       context.textBaseline = "middle";
-      context.font = `600 82px ${FONT}`;
+      if (this.small) { context.font = `560 118px ${FONT}`; context.fillText(slab.name, 26, height / 2, width - 52); return; }
+      context.font = `520 80px ${FONT}`;
       const amount = formatNumber(slab.amount);
       const space = width - 70 - context.measureText(amount).width - 40;
       context.fillText(slab.name, 30, height / 2, space);
       context.textAlign = "right";
-      context.font = `750 82px ${FONT}`;
+      context.font = `640 80px ${FONT}`;
       context.fillText(amount, width - 30, height / 2);
     });
     slab.label.material.needsUpdate = true;
@@ -217,11 +180,9 @@ export class ScaleView {
     slab.turn = -out * (3 + Math.random() * 2);
   }
 
-  update({ step, time, calm, pointer, here, moving, pan }) {
+  update({ step, time, calm, pointer, here, moving }) {
     if (!this.started && here && !moving) { this.started = true; this.sync(); }
-    const clock = calm ? 0 : time % 3600;
-    this.backdrop.uniforms.u_time.value = clock;
-    this.backdrop.uniforms.u_spin.value = 2.6 + clock * 0.012;
+    this.backdrop.update({ step, time, calm, pointer, moving });
 
     const base = { debit: 0, kredit: 0 };
     const load = { debit: 0, kredit: 0 };
@@ -268,27 +229,12 @@ export class ScaleView {
       this.beam.rotation.z = clamp(this.beam.rotation.z + this.spin * step, -0.3, 0.3);
     }
 
-    for (const item of this.goods) {
-      const goal = this.started && item.amount > 0 ? 1 : 0;
-      if (calm) item.size = goal; else {
-        item.speed += (goal - item.size) * 210 * step;
-        item.speed *= Math.exp(-13 * step);
-        item.size += item.speed * step;
-      }
-      item.object.scale.setScalar(Math.max(0.001, item.size) * 1.12);
-      item.object.visible = item.size > 0.02;
-    }
-    const coins = this.started ? this.coinTarget : 0;
-    this.coinLevel = calm ? coins : damp(this.coinLevel, coins, 5, step);
-    this.coins.count = Math.round(this.coinLevel);
-
     const sway = pointer.active && !calm ? clamp(pointer.x, -1, 1) : 0;
     this.sway = damp(this.sway, sway * 0.07, 3, step);
     const reach = Math.cos(PITCH) * this.distance;
-    this.camera.position.x = Math.sin(this.sway) * reach - pan * this.span * 0.14;
+    this.camera.position.x = Math.sin(this.sway) * reach;
     this.camera.position.z = Math.cos(this.sway) * reach;
     this.camera.lookAt(this.look);
-    this.camera.rotateY(pan * 0.07);
   }
 
   remove(slab) {

@@ -1,7 +1,7 @@
 import {
   Camera, ClampToEdgeWrapping, FramebufferTexture, HalfFloatType, LinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget,
 } from "three";
-import { noiseTexture } from "../scene/space/shaders.js";
+import { noiseTexture } from "../scene/space/noise.js";
 
 /*
  * Pindah halaman lewat lubang hitam. Lintasan cahaya di sekitarnya dihitung sekali saja dan disimpan sebagai peta:

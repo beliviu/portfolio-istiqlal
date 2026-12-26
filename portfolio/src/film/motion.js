@@ -1,5 +1,5 @@
 /*
- * Hitungan gerak strip film. Semua halaman berjejer ke samping; kamera mundur, bergeser satu bingkai, lalu maju lagi.
+ * Hitungan gerak strip film. Semua halaman bersusun ke bawah; kamera mundur, filmnya bergulir satu bingkai, lalu maju lagi.
  * File ini murni angka supaya bisa dites tanpa browser.
  */
 export const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -13,15 +13,15 @@ const PEEK = 0.09;
 // Jarak antarbingkai dibuat pas: saat kamera mundur penuh, bingkai tetangga tepat di luar layar,
 // jadi tidak pernah ada lebih dari dua halaman yang harus digambar.
 export function frameOf(width, height) {
-  const depth = width < height ? 0.13 : 0.19;
+  const depth = width < height ? 0.13 : 0.15;
   const scale = 1 - depth;
-  return { width, height, depth, gap: Math.ceil((width * (1 - scale)) / (2 * scale)) + 12 };
+  return { width, height, depth, gap: Math.ceil((height * (1 - scale)) / (2 * scale)) + 12 };
 }
 
 export function rectOf(index, pos, pull, { width, height, depth, gap }) {
   const scale = 1 - depth * pull;
-  const left = (index - pos) * (width + gap);
-  return { x: width / 2 + (left - width / 2) * scale, y: (height / 2) * (1 - scale), width: width * scale, height: height * scale, scale };
+  const top = (index - pos) * (height + gap);
+  return { x: (width / 2) * (1 - scale), y: height / 2 + (top - height / 2) * scale, width: width * scale, height: height * scale, scale };
 }
 
 export function moveAt(t, { from, to, pull }) {

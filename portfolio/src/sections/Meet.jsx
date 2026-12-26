@@ -8,7 +8,7 @@ export default function Meet() {
         <h2>Halo, saya Fajar.</h2>
         <p>Lulusan Rekayasa Perangkat Lunak SMKN 1 Cibinong, sekarang kuliah akuntansi di Universitas Tazkia.</p>
         <p>Kalau membuat aplikasi, saya memikirkan layarnya sekaligus angka di baliknya.</p>
-        <p className="meet-open">Terbuka untuk freelance dan paruh waktu</p>
+        <p className="meet-open">Terbuka untuk freelance dan paruh waktu.</p>
       </div>
     </section>
   );

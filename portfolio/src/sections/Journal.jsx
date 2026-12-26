@@ -17,10 +17,8 @@ export default function Journal() {
   const sums = sumSides(lines);
 
   const dialogRef = useRef(null);
-  const cash = method === "tunai" ? journal.total : 0;
 
   useEffect(() => { viewRef.current?.setLines(lines); }, [lines]);
-  useEffect(() => { viewRef.current?.setOrder(quantities, cash); }, [quantities, cash]);
   useEffect(() => {
     if (cheat !== "masuk") return undefined;
     const timer = setTimeout(() => setCheat("ditolak"), 2100);
@@ -40,10 +38,10 @@ export default function Journal() {
 
   return (
     <section id="jurnal" tabIndex={-1} className="panel journal">
-      <Scene kind="scale" onView={(view) => { viewRef.current = view; view?.setLines(lines); view?.setOrder(quantities, cash); }} />
+      <Scene kind="neraca" onView={(view) => { viewRef.current = view; view?.setLines(lines); }} />
       <div className="journal-head">
         <h2>Silakan pesan dulu.</h2>
-        <p>Di Dailybrew, tiap pesanan langsung jadi jurnal yang selalu seimbang. Coba pesan, lalu coba curangi.</p>
+        <p><span>Di Dailybrew, tiap pesanan langsung jadi jurnal yang selalu seimbang. </span>Coba pesan, lalu coba curangi.</p>
       </div>
       <div className="scale-area" aria-hidden="true" />
 
@@ -61,12 +59,12 @@ export default function Journal() {
           ))}
         </ul>
         <div className="order-row">
-          <fieldset className="switcher">
+          <fieldset className="tabs">
             <legend className="sr-only">Cara bayar</legend>
             {[["tunai", "Tunai"], ["qris", "QRIS"]].map(([value, label]) => (
               <label key={value}>
                 <input type="radio" name="bayar" checked={method === value} onChange={() => { setCheat("tidak"); setMethod(value); }} />
-                <span>{label}</span>
+                {label}
               </label>
             ))}
           </fieldset>

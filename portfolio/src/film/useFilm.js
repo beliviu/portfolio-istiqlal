@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { engine } from "./early.js";
 import { Film } from "./Film.js";
 import { fallAt } from "./motion.js";
-import { film as shared } from "./registry.js";
+import { film as shared, sides } from "./registry.js";
 
 if (import.meta.env.DEV) Object.assign(window, { film: shared, fallAt }); // untuk memotret satu titik waktu saat pengembangan
 
@@ -16,18 +17,18 @@ export default function useFilm(pages) {
     let gone = false;
     const film = new Film({ root: rootRef.current, lens: lensRef.current, track: trackRef.current, onIndex: (index) => {
       setCurrent(index);
-      history.replaceState(null, "", index ? `#${pages[index].id}` : window.location.pathname + window.location.search);
+      history.replaceState(null, "", index ? sides.get(film.pages[index])?.hash() ?? `#${pages[index].id}` : window.location.pathname + window.location.search);
     } });
     shared.current = film;
     // Tautan langsung seperti /#kontak dibuka tanpa animasi.
-    const wanted = () => Math.max(0, pages.findIndex((page) => `#${page.id}` === window.location.hash));
+    const wanted = () => Math.max(0, pages.findIndex((page) => window.location.hash === `#${page.id}` || window.location.hash.startsWith(`#${page.id}-`)));
     const start = wanted();
     const onHash = () => film.go(wanted());
     window.addEventListener("hashchange", onHash);
     film.setIndex(start);
     film.pos = start;
     film.place();
-    import("./engine.js").then(({ Engine }) => { if (!gone) film.attach(new Engine(canvasRef.current)); }).catch((error) => {
+    engine.then(({ Engine }) => { if (!gone) film.attach(new Engine(canvasRef.current)); }).catch((error) => {
       console.warn("Adegan 3D tidak bisa dimuat:", error);
       if (!gone) document.documentElement.dataset.gl = "gagal";
     });
@@ -41,6 +42,5 @@ export default function useFilm(pages) {
     if (focus) document.getElementById(id)?.focus({ preventScroll: true });
     return true;
   }, [pages]);
-  const step = useCallback((direction) => shared.current?.step(direction), []);
-  return { rootRef, lensRef, trackRef, canvasRef, current, go, step };
+  return { rootRef, lensRef, trackRef, canvasRef, current, go };
 }
